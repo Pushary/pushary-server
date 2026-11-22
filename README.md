@@ -9,6 +9,18 @@ This is the server SDK for [Pushary](https://pushary.com). It also sends push no
 - A Pushary Partner plan, from $99 a month, to ask your own users. [Start the trial](https://pushary.com/sign-up?from=agent&plan=partner&utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=partner-start).
 - An API key from [Partner onboarding](https://pushary.com/onboarding/partner?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=partner-start), set as `PUSHARY_API_KEY`.
 - Your users install the free Pushary app ([iPhone](https://apps.apple.com/us/app/pushary/id6785677563), [Android](https://play.google.com/store/apps/details?id=com.pushary.app)). They never sign up or pay.
+- For [personal reminders](#personal-reminders) on your own phone: the Agent, Agent Pro or Team plan.
+- For push notifications to your website's visitors, with the subscriber, campaign and template calls: a website plan, from $29 a month.
+
+All plans are on the [pricing page](https://pushary.com/pricing?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme).
+
+## What your users get
+
+1. They open the link from `enroll()` once. It shows your product's name and logo and connects their phone.
+2. When your agent calls `decisions.ask()`, a push notification titled with your product name arrives, such as **Acme needs your approval**. On iPhone, yes or no works from the lock screen. Choices and typed answers open the app.
+3. Your code gets the answer. A denial, an expired question or no answer at all gives `approved: false`.
+
+Pushary hosts the phone delivery, the decision record, the webhooks and the [audit log](https://pushary.com/docs/agents/audit-log?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme). Your app keeps its own sign-in, the `externalId` for each user and the action itself.
 
 ## Installation
 
@@ -52,7 +64,7 @@ The server SDK requires your full API key (`pk_xxx.sk_xxx`) which includes the s
 
 **Never expose this in client-side code.**
 
-Get your API key by following [Get your API key](https://pushary.com/onboarding/partner?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=partner-start).
+Get one from [Partner onboarding](https://pushary.com/onboarding/partner?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=partner-start). [Get your API key](https://pushary.com/docs/agents/api-key?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme) explains which key to use where.
 
 ## Push notifications quick start
 
@@ -257,7 +269,7 @@ For an explicit human gate, set `policy: false`. The gate keeps the full review 
 
 Every official Pushary adapter (`@pushary/eve`, `@pushary/ai-sdk`,
 `@pushary/langgraph`, `@pushary/mastra`, `@pushary/openai-agents`,
-`@pushary/claude-agent-sdk`) is a thin binding
+`@pushary/claude-agent-sdk`, `@pushary/codex-app-server`) is a thin binding
 over one shared kernel, and that kernel is public. If you run an in-house harness, or
 a framework we have not shipped for, this is the same surface they are built on.
 
@@ -451,3 +463,12 @@ its configured expiration.
 On an active Agent workspace, `pushary.reminders.schedule({ body: 'Check the deploy', inMinutes: 30 })` saves a one-time reminder that survives the agent exiting. Use `at` with an explicit UTC offset for calendar times, up to 30 days away. `pushary.reminders.list()` lists your pending reminders; `pushary.reminders.cancel(id)` cancels one before dispatch starts. Confirm the returned `reminder.fireAt`. Delivery requires a connected phone and can be about a minute late. These personal reminders do not schedule agent work or Partner customer campaigns.
 
 Personal reminder bodies must fit 180 UTF-16 units after secret redaction (most emoji use two); titles must fit 100. Oversized text is rejected. Listing and cancelling accepted reminders remain available when billing access closes.
+
+## Links
+
+- [Human in the loop for AI agents](https://pushary.com/human-in-the-loop?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme), with one page per framework.
+- [Builder quickstart](https://pushary.com/docs/agents/build/quickstart?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme) and the full [Partner guide](https://pushary.com/docs/agents/embed?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme).
+- [Server SDK for website push notifications](https://pushary.com/docs/web-push/server-sdk/installation?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme): subscribers, campaigns and templates.
+- [Partner plan](https://pushary.com/partners?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme), from $99 a month.
+- [Browser demo](https://pushary.com/try?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme) of one approval.
+- Built on this SDK: the [Vercel AI SDK](https://github.com/Pushary/pushary-ai-sdk), [LangGraph](https://github.com/Pushary/pushary-langgraph) and [OpenAI Agents SDK](https://github.com/Pushary/pushary-openai-agents) adapters. The [Python SDK](https://github.com/Pushary/pushary-python) has the same calls, and the [browser SDK](https://github.com/Pushary/pushary-sdk) collects website subscribers.
