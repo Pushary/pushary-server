@@ -5,7 +5,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { createPusharyServer, type PusharyServer } from './client'
-import { decisionFingerprint, isApproved } from './util'
+import { DENIED_STOPPED, decisionFingerprint, isApproved } from './util'
 import { parseDecisionCallback, verifyWebhookSignature } from './webhook'
 import type {
   AskResult,
@@ -55,6 +55,7 @@ export interface AskHumanInput extends DecisionSubject {
 export interface CreatedDecision {
   readonly decisionId: string
   readonly correlationId: string
+  /** `stopped` means no decision was opened and no callback will come, so do not park a run on it. */
   readonly status: string
   readonly reachable?: boolean
   readonly reachableChannels?: number
@@ -108,6 +109,7 @@ export const isAffirmative = (answer: string | null | undefined): boolean =>
 
 /** Turn a decision outcome into an unambiguous instruction for the model. */
 export const describeAnswer = (type: DecisionType, result: AskResult): string => {
+  if (result.status === 'stopped') return DENIED_STOPPED
   if (!result.answered) {
     return `No answer (status: ${result.status}). Treat this as NOT approved and do not proceed.`
   }
@@ -220,7 +222,12 @@ export interface ApprovalAsk {
  */
 export type ApprovalDecision =
   | { readonly approved: true; readonly authorization?: AuthorizationBinding }
-  | { readonly approved: false; readonly reason: string }
+  | {
+      readonly approved: false
+      readonly reason: string
+      /** Present when the kill switch refused the ask: end the turn, not just this call. */
+      readonly stopped?: true
+    }
 
 /**
  * A request-time gate: ask the site's policy, ask a person when policy defers,
@@ -594,6 +601,7 @@ export const createAdapterKernel = (helpersLabel: string): AdapterKernel => {
           },
         }
       }
+      if (result.status === 'stopped') return { approved: false, reason: DENIED_STOPPED, stopped: true }
       return { approved: false, reason: result.answered ? DENIED_REFUSED : DENIED_UNANSWERED }
     }
   }
@@ -732,7 +740,7 @@ export const createAdapterKernel = (helpersLabel: string): AdapterKernel => {
 }
 
 export { SIGNATURE_HEADER, verifyWebhookSignature, parseDecisionCallback } from './webhook'
-export { decisionFingerprint, deterministicKey, isApproved } from './util'
+export { DENIED_STOPPED, decisionFingerprint, deterministicKey, isApproved } from './util'
 export type {
   AskResult,
   AuthorizationEvaluation,

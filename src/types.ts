@@ -247,6 +247,15 @@ export type DecisionType = 'confirm' | 'select' | 'input'
 
 export type DecisionStatus = 'pending' | 'answered' | 'expired' | 'cancelled'
 
+/**
+ * What `decisions.create()` and `decisions.ask()` can report.
+ *
+ * `stopped` means the workspace kill switch refused the create: no decision was
+ * opened and nobody was asked. It is terminal and never an approval. Reading a
+ * decision (`get`, `list`, `answer`) never returns it.
+ */
+export type CreatedDecisionStatus = DecisionStatus | 'stopped'
+
 // What a decision is about. Recorded on the audit row so a decision can be
 // grouped, risk-classified and matched against a permission rule by the same
 // machinery the CLI path already uses. `toolName` is the action
@@ -432,7 +441,7 @@ export interface AuthorizeRequest extends AuthorizationQuery {
 }
 
 export interface AuthorizeResult {
-  /** Fail-closed. False for a denial, and false when nobody answered. */
+  /** Fail-closed. False for a denial, when nobody answered, and when the agent was stopped. */
   readonly approved: boolean
   /** What settled it: a rule, or a person. */
   readonly resolvedBy: 'policy' | 'human'
@@ -545,8 +554,9 @@ export interface DecisionReachability {
 }
 
 export interface DecisionResult extends DecisionReachability {
+  /** On `stopped` this names no stored decision: there is nothing to poll, answer or cancel. */
   readonly decisionId: string
-  readonly status: DecisionStatus
+  readonly status: CreatedDecisionStatus
   readonly answered: boolean
   readonly value?: string | null
   readonly type?: DecisionType
@@ -557,6 +567,8 @@ export interface DecisionResult extends DecisionReachability {
   readonly expiresInSeconds?: number
   readonly idempotent?: boolean
   readonly hint?: string
+  /** Present on `stopped`: end the turn. */
+  readonly handoffAction?: 'stop'
 }
 
 export interface Decision {
@@ -573,6 +585,9 @@ export interface Decision {
   readonly createdAt: string
   readonly answeredAt: string | null
   readonly expiresAt: string | null
+  /** Can be present on a `get` with `wait` that returns `cancelled` because the agent was stopped: end the turn. */
+  readonly handoffAction?: 'stop'
+  readonly hint?: string
 }
 
 export interface ListedDecision {
@@ -635,6 +650,16 @@ export interface DecisionCallback {
   readonly context?: string
 }
 
+export type EnrollmentChannel = 'phone' | 'mac' | (string & {})
+
+export interface EnrollmentEvent {
+  readonly event: 'enrollment.disconnected'
+  readonly eventId: string
+  readonly externalId: string
+  readonly channel: EnrollmentChannel
+  readonly occurredAt: string
+}
+
 // Returned by enroll(): a single-use, short-lived link to show one of your
 // end-users so they can turn on phone approvals in one tap. Cache the resulting
 // enrollment (phone <-> externalId), NOT this link — it is single-use and expires.
@@ -678,8 +703,9 @@ export interface AskDecision extends DecisionSubject {
 }
 
 export interface AskResult extends DecisionReachability {
+  /** On `stopped` this names no stored decision: there is nothing to poll, answer or cancel. */
   readonly decisionId: string
-  readonly status: DecisionStatus
+  readonly status: CreatedDecisionStatus
   readonly answered: boolean
   readonly value: string | null
   readonly type: DecisionType

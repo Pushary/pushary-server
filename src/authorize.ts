@@ -2,14 +2,23 @@ import type {
   AuthorizationEvaluation,
   AuthorizationQuery,
   AuthorizeRequest,
+  AskResult,
   AuthorizeResult,
   DecisionSubject,
   RequestFn,
 } from './types'
 import type { DecisionsResource } from './resources/decisions'
+import { DENIED_STOPPED } from './util'
 
 const defaultQuestion = (toolName: string, toolTarget?: string): string =>
   `Approve ${toolName}${toolTarget ? ` ${toolTarget}` : ''}?`
+
+const reasonForAnswer = (answer: AskResult): string => {
+  if (answer.approved) return 'A person approved it.'
+  if (answer.answered) return 'A person denied it.'
+  if (answer.status === 'stopped') return DENIED_STOPPED
+  return 'Nobody answered, so this was not approved.'
+}
 
 // The evaluation and the ask must describe the same action. Built once so a field
 // added to the subject cannot reach one call and not the other, which would let a
@@ -88,12 +97,8 @@ export const createAuthorize = (request: RequestFn, decisions: DecisionsResource
       approved: answer.approved,
       resolvedBy: 'human',
       policy: evaluation.policy,
-      reason: answer.approved
-        ? 'A person approved it.'
-        : answer.answered
-          ? 'A person denied it.'
-          : 'Nobody answered, so this was not approved.',
-      decisionId: answer.decisionId,
+      reason: reasonForAnswer(answer),
+      decisionId: answer.status === 'stopped' ? null : answer.decisionId,
       authorizationId: null,
     }
   }

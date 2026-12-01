@@ -4,6 +4,7 @@ import {
   deterministicKey,
   isApproved,
   parseDecisionCallback,
+  parseEnrollmentEvent,
   SIGNATURE_HEADER,
 } from './index'
 
@@ -280,6 +281,38 @@ describe('parseDecisionCallback (§8.3)', () => {
 
   it('exposes the signature header constant', () => {
     expect(SIGNATURE_HEADER).toBe('x-pushary-signature')
+  })
+})
+
+describe('parseEnrollmentEvent', () => {
+  const event = {
+    event: 'enrollment.disconnected',
+    eventId: 'evt_1',
+    externalId: 'customer_7',
+    channel: 'phone',
+    occurredAt: '2026-12-01T10:00:00.000Z',
+  } as const
+
+  it('parses a disconnect and drops unknown fields', () => {
+    expect(parseEnrollmentEvent(JSON.stringify({ ...event, later: true }))).toEqual(event)
+  })
+
+  it('keeps a channel added after this release', () => {
+    expect(parseEnrollmentEvent(JSON.stringify({ ...event, channel: 'watch' }))?.channel).toBe('watch')
+  })
+
+  it('returns null for another event, a missing field or a malformed body', () => {
+    expect(parseEnrollmentEvent(JSON.stringify({ ...event, event: 'enrollment.connected' }))).toBeNull()
+    for (const field of Object.keys(event)) {
+      expect(parseEnrollmentEvent(JSON.stringify({ ...event, [field]: undefined }))).toBeNull()
+      expect(parseEnrollmentEvent(JSON.stringify({ ...event, [field]: 7 }))).toBeNull()
+    }
+    for (const body of ['not json', 'null', '[1]', '"text"']) expect(parseEnrollmentEvent(body)).toBeNull()
+  })
+
+  it('is never mistaken for a decision callback, nor a callback for an event', () => {
+    expect(parseDecisionCallback(JSON.stringify(event))).toBeNull()
+    expect(parseEnrollmentEvent(JSON.stringify({ correlationId: 'c_1', answer: 'yes', value: 'yes', answeredAt: event.occurredAt }))).toBeNull()
   })
 })
 

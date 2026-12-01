@@ -12,7 +12,7 @@ import type {
   AskDecision,
   AskResult,
   DecisionType,
-  DecisionStatus,
+  CreatedDecisionStatus,
 } from '../types'
 import { randomUUID } from 'crypto'
 import { isApproved } from '../util'
@@ -108,7 +108,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
       }, { signal: controller.signal })
 
       const type: DecisionType = created.type ?? data.type ?? 'confirm'
-      let status: DecisionStatus = created.status
+      let status: CreatedDecisionStatus = created.status
       let answered = created.answered
       let value: string | null = created.value ?? null
 

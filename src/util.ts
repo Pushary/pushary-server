@@ -1,5 +1,5 @@
 import { createHash } from 'crypto'
-import type { DecisionStatus, DecisionType } from './types'
+import type { CreatedDecisionStatus, DecisionType } from './types'
 
 // A collision-safe idempotency key that is STABLE across process restarts
 // (unlike the builtin salted hash()), so a retried create reuses the same key
@@ -33,6 +33,9 @@ export const decisionFingerprint = (value: unknown): string => {
   return createHash('sha256').update(serialize(value)).digest('hex')
 }
 
+export const DENIED_STOPPED =
+  'This agent was stopped in Pushary, so nobody was asked. Stop what you are doing and end your turn.'
+
 const AFFIRMATIVE: ReadonlySet<string> = new Set([
   'yes',
   'y',
@@ -47,9 +50,9 @@ const AFFIRMATIVE: ReadonlySet<string> = new Set([
 
 // Fail-closed approval check. A `confirm` decision is approved ONLY on an
 // affirmative answer; `select`/`input` decisions are "approved" once answered.
-// Anything not answered — pending, expired, or cancelled — is NOT approved.
+// Anything not answered — pending, expired, cancelled, or stopped — is NOT approved.
 export const isApproved = (decision: {
-  readonly status: DecisionStatus
+  readonly status: CreatedDecisionStatus
   readonly type?: DecisionType
   readonly value: string | null
 }): boolean => {

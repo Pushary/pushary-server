@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
-import type { DecisionCallback } from './types'
+import type { DecisionCallback, EnrollmentEvent } from './types'
 
 // The header carrying the HMAC-SHA256 signature of the raw callback body.
 export const SIGNATURE_HEADER = 'x-pushary-signature'
@@ -41,4 +41,31 @@ export const parseDecisionCallback = (rawBody: string): DecisionCallback | null 
     answeredAt: typeof p.answeredAt === 'string' ? p.answeredAt : '',
     ...(typeof p.context === 'string' ? { context: p.context } : {}),
   }
+}
+
+const ENROLLMENT_DISCONNECTED = 'enrollment.disconnected'
+
+const jsonObjectOf = (rawBody: string): object | null => {
+  try {
+    const parsed: unknown = JSON.parse(rawBody)
+    return typeof parsed === 'object' && parsed !== null ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+const textField = (body: object, field: string): string | null => {
+  const value: unknown = Reflect.get(body, field)
+  return typeof value === 'string' && value !== '' ? value : null
+}
+
+export const parseEnrollmentEvent = (rawBody: string): EnrollmentEvent | null => {
+  const body = jsonObjectOf(rawBody)
+  if (!body || textField(body, 'event') !== ENROLLMENT_DISCONNECTED) return null
+  const eventId = textField(body, 'eventId')
+  const externalId = textField(body, 'externalId')
+  const channel = textField(body, 'channel')
+  const occurredAt = textField(body, 'occurredAt')
+  if (!eventId || !externalId || !channel || !occurredAt) return null
+  return { event: ENROLLMENT_DISCONNECTED, eventId, externalId, channel, occurredAt }
 }

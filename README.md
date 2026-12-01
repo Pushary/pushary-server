@@ -194,6 +194,19 @@ const { webhookSecret } = await pushary.decisions.getWebhookSecret()
 const ok = verifyWebhookSignature(rawBody, signatureHeader, webhookSecret)
 ```
 
+### When the agent was stopped
+
+If the workspace kill switch is on, `create()` and `ask()` return `status: "stopped"` with `answered: false`. No decision was opened and nobody was asked. The `decisionId` in that result names nothing: do not poll, answer or cancel it, and do not park a run on a callback. `ask()` returns at once and `approved` is `false`. End the turn.
+
+```ts
+import { DENIED_STOPPED } from '@pushary/server/adapters'
+
+const decision = await pushary.decisions.create({ question: 'Refund order 42?', externalId: 'user-123' })
+if (decision.status === 'stopped') throw new Error(DENIED_STOPPED)
+```
+
+The type of `status` on `create()` and `ask()` results is `CreatedDecisionStatus`, which is `DecisionStatus | 'stopped'`. When you upgrade, an exhaustive `switch` over either result needs a new `case 'stopped'`, and a variable, field or parameter typed `DecisionStatus` that receives that status must become `CreatedDecisionStatus`. `get()`, `list()` and `answer()` never return it and keep `DecisionStatus`. A `get()` with `wait`, on a decision that was open when the agent was stopped, can return `cancelled` with `handoffAction: 'stop'`.
+
 ### List decisions
 
 `decisions.list()` returns customer decisions newest first, within your plan's retention window. Bound keys only see their own customer. Sandbox tests and Pushary's internal preview/onboarding recipients are excluded. Status is `pending`, `answered`, `expired`, or `cancelled`.
@@ -254,6 +267,27 @@ app.post('/webhooks/pushary', async (req, res) => {
   // Look up callback.correlationId in your own records and queue that saved step once.
   // The same callback can arrive twice, so never run the action here.
   if (callback.value === 'yes') await queueApprovedStep(callback.correlationId)
+
+  res.sendStatus(200)
+})
+```
+
+### Disconnect events
+
+Set an events URL in **Agent settings > Webhooks** to learn when an end user disconnects. `parseEnrollmentEvent(rawBody)` returns `{ event, eventId, externalId, channel, occurredAt }`, or `null` for any other body. Verify the signature first, with the same secret as decision callbacks.
+
+```typescript
+import { parseEnrollmentEvent, SIGNATURE_HEADER, verifyWebhookSignature } from '@pushary/server'
+
+app.post('/webhooks/pushary-events', async (req, res) => {
+  const rawBody = req.rawBody.toString('utf8')
+  if (!verifyWebhookSignature(rawBody, req.header(SIGNATURE_HEADER), webhookSecret)) {
+    return res.sendStatus(401)
+  }
+
+  const event = parseEnrollmentEvent(rawBody)
+  // Retries repeat the same eventId. Record it before you act.
+  if (event) await recordDisconnect(event.eventId, event.externalId, event.channel)
 
   res.sendStatus(200)
 })

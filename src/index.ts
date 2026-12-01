@@ -32,6 +32,7 @@ export type {
   DecisionRequestOptions,
   DecisionType,
   DecisionStatus,
+  CreatedDecisionStatus,
   DecisionSubject,
   DecisionDeliverability,
   DecisionReach,
@@ -63,6 +64,8 @@ export type {
   DecisionAnswerResult,
   CancelDecisionResult,
   DecisionCallback,
+  EnrollmentChannel,
+  EnrollmentEvent,
   WebhookSecret,
   EnrollResult,
   AskDecision,
@@ -82,6 +85,6 @@ export type { DecisionsResource } from './resources/decisions'
 export type { KeysResource } from './resources/keys'
 export type { RemindersResource, ScheduleReminder, Reminder, ReminderResult } from './resources/reminders'
 
-export { verifyWebhookSignature, parseDecisionCallback, SIGNATURE_HEADER } from './webhook'
+export { verifyWebhookSignature, parseDecisionCallback, parseEnrollmentEvent, SIGNATURE_HEADER } from './webhook'
 
 export { deterministicKey, isApproved } from './util'
