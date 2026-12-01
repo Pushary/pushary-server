@@ -17,10 +17,19 @@ export class PusharyApiError extends Error {
   readonly code?: string
   /** The parsed response body, for anything the fields above do not cover. */
   readonly body?: unknown
+  readonly retryAfterMs?: number
+  readonly decisionId?: string
 
   constructor(
     message: string,
-    init: { status: number; statusText?: string; code?: string; body?: unknown }
+    init: {
+      status: number
+      statusText?: string
+      code?: string
+      body?: unknown
+      retryAfterMs?: number
+      decisionId?: string
+    }
   ) {
     super(message)
     this.name = 'PusharyApiError'
@@ -28,6 +37,8 @@ export class PusharyApiError extends Error {
     this.statusText = init.statusText ?? ''
     this.code = init.code
     this.body = init.body
+    this.retryAfterMs = init.retryAfterMs
+    this.decisionId = init.decisionId
     // Restores the prototype chain so `err instanceof PusharyApiError` holds
     // even when this package is consumed as ES5-targeted CommonJS.
     Object.setPrototypeOf(this, PusharyApiError.prototype)
@@ -47,4 +58,12 @@ export class PusharyApiError extends Error {
   get isServerError(): boolean {
     return this.status >= 500
   }
+}
+
+export const errorWithDecisionId = (error: unknown, decisionId: string): unknown => {
+  if (!(error instanceof PusharyApiError)) return error
+  const { message, status, statusText, code, body, retryAfterMs, stack } = error
+  const identified = new PusharyApiError(message, { status, statusText, code, body, retryAfterMs, decisionId })
+  identified.stack = stack
+  return identified
 }

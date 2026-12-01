@@ -39,7 +39,7 @@ bun add @pushary/server
 ```typescript
 import { createPusharyServer } from '@pushary/server'
 
-const pushary = createPusharyServer({ apiKey: process.env.PUSHARY_API_KEY })
+const pushary = createPusharyServer({ apiKey: process.env.PUSHARY_API_KEY! })
 
 const { universalLink } = await pushary.enroll('user-123')
 // Once per user: show universalLink as a button or QR code.
@@ -60,7 +60,7 @@ action. For longer waits, see [Decisions (lower-level)](#decisions-lower-level).
 
 ## API Key
 
-The server SDK requires your full API key (`pk_xxx.sk_xxx`) which includes the secret portion. 
+The server SDK requires your full API key (`pk_xxx.xxx`) which includes the secret portion. 
 
 **Never expose this in client-side code.**
 
@@ -251,7 +251,9 @@ app.post('/webhooks/pushary', async (req, res) => {
   // `status` field, so it is not an isApproved() argument. Reaching this point
   // already means the decision was answered, so judge the value directly, or
   // re-read the decision if you want isApproved to do it for you.
-  if (callback.value === 'yes') await issueRefund()
+  // Look up callback.correlationId in your own records and queue that saved step once.
+  // The same callback can arrive twice, so never run the action here.
+  if (callback.value === 'yes') await queueApprovedStep(callback.correlationId)
 
   res.sendStatus(200)
 })
@@ -441,7 +443,7 @@ MIT. See `LICENSE`.
 
 For retries of one business operation, pass `idempotencyKey: deterministicKey([runId, stepId, userId])`. Independent asks get fresh keys, even with identical questions. Shared adapter durable creates require this key; missing keys fail before a request is sent. Keep a run ID unique per operation and stable across its retries.
 
-A positive `timeoutMs` covers creation and polling. `timeoutMs: 0` retains create-only behavior. A timeout during creation throws; retry with the same explicit key to recover the decision. A timeout during polling returns the known pending decision ID for later `get()` or a webhook. `signal` cancels the local wait and throws; it does not cancel the remote decision. Other HTTP calls use `requestTimeoutMs` (65 seconds by default).
+A positive `timeoutMs` covers creation and polling. `timeoutMs: 0` retains create-only behavior. A timeout during creation throws; retry with the same explicit key to recover the decision. A timeout during polling returns the known pending decision ID for later `get()` or a webhook. While polling, a network failure, 429 or 5xx is retried until the deadline, honouring `Retry-After`. Any other API error throws a `PusharyApiError` whose `decisionId` names the decision that is still open. `signal` cancels the local wait and throws; it does not cancel the remote decision. Other HTTP calls use `requestTimeoutMs` (65 seconds by default).
 
 ### Upgrading to 2.0
 
@@ -471,4 +473,4 @@ Personal reminder bodies must fit 180 UTF-16 units after secret redaction (most 
 - [Server SDK for website push notifications](https://pushary.com/docs/web-push/server-sdk/installation?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme): subscribers, campaigns and templates.
 - [Partner plan](https://pushary.com/partners?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme), from $99 a month.
 - [Browser demo](https://pushary.com/try?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme) of one approval.
-- Built on this SDK: the [Vercel AI SDK](https://github.com/Pushary/pushary-ai-sdk), [LangGraph](https://github.com/Pushary/pushary-langgraph) and [OpenAI Agents SDK](https://github.com/Pushary/pushary-openai-agents) adapters. The [Python SDK](https://github.com/Pushary/pushary-python) has the same calls, and the [browser SDK](https://github.com/Pushary/pushary-sdk) collects website subscribers.
+- Built on this SDK: the [Vercel AI SDK](https://github.com/Pushary/pushary-ai-sdk), [LangGraph](https://github.com/Pushary/pushary-langgraph) and [OpenAI Agents SDK](https://github.com/Pushary/pushary-openai-agents) adapters. The [Python SDK](https://github.com/Pushary/pushary-python) has the same enroll and decision calls, and the [browser SDK](https://github.com/Pushary/pushary-sdk) collects website subscribers.

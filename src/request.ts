@@ -1,5 +1,6 @@
 import type { RequestContext, RequestFn } from './types'
 import { PusharyApiError } from './error'
+import { parseRetryAfterMs } from './retry-after'
 
 const buildUrl = (baseUrl: string, path: string, params?: Record<string, unknown>): string => {
   // Build from the full absolute URL so the base path (e.g. /api/v1/server) is
@@ -37,6 +38,7 @@ const handleResponse = async <T>(response: Response): Promise<T> => {
       statusText: response.statusText,
       code: body.code,
       body,
+      retryAfterMs: parseRetryAfterMs(response.headers?.get('retry-after'), Date.now()),
     })
   }
   return response.json() as Promise<T>

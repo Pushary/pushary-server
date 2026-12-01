@@ -553,6 +553,7 @@ export interface DecisionResult extends DecisionReachability {
   readonly question?: string
   readonly pollUrl?: string
   readonly decisionPageUrl?: string
+  readonly approvalUrl?: string
   readonly expiresInSeconds?: number
   readonly idempotent?: boolean
   readonly hint?: string
@@ -684,6 +685,7 @@ export interface AskResult extends DecisionReachability {
   readonly type: DecisionType
   // Fail-closed: true only when answered AND (for confirm) affirmative.
   readonly approved: boolean
+  readonly approvalUrl?: string
 }
 
 // Per-end-user (bound) key issuance for multi-tenant Partners. Mint one with

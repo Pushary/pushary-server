@@ -16,6 +16,13 @@ import type {
 } from '../types'
 import { randomUUID } from 'crypto'
 import { isApproved } from '../util'
+import { errorWithDecisionId } from '../error'
+import {
+  delayUntilAborted,
+  failedPollDelayMs,
+  isTransientPollFailure,
+  pendingPollDelayMs,
+} from '../decision-polling'
 
 // A single long-poll window. The server clamps GET ?wait to 55s, so ask() loops
 // windows of this size until the decision resolves or the caller deadline passes.
@@ -105,7 +112,11 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
       let answered = created.answered
       let value: string | null = created.value ?? null
 
+      let consecutiveFailures = 0
+
       while (status === 'pending' && Date.now() < deadline) {
+        const pollStartedAt = Date.now()
+        let nextPollDelayMs: number
         const waitSeconds = Math.max(
           1,
           Math.min(POLL_WINDOW_SECONDS, Math.ceil((deadline - Date.now()) / 1000)),
@@ -117,9 +128,18 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
           status = polled.status
           answered = polled.answered
           value = polled.value
+          consecutiveFailures = 0
+          nextPollDelayMs = pendingPollDelayMs(Date.now() - pollStartedAt)
         } catch (error) {
-          if (controller.signal.aborted && !data.signal?.aborted) break
-          throw error
+          if (data.signal?.aborted) throw error
+          if (controller.signal.aborted) break
+          if (!isTransientPollFailure(error)) throw errorWithDecisionId(error, created.decisionId)
+          consecutiveFailures += 1
+          nextPollDelayMs = failedPollDelayMs(error, consecutiveFailures)
+        }
+        if (status === 'pending') {
+          await delayUntilAborted(Math.min(nextPollDelayMs, deadline - Date.now()), controller.signal)
+          data.signal?.throwIfAborted()
         }
       }
 
@@ -135,6 +155,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
         reachable: created.reachable,
         reachableChannels: created.reachableChannels,
         deviceCount: created.deviceCount,
+        ...(created.approvalUrl ? { approvalUrl: created.approvalUrl } : {}),
       }
     } finally {
       clearTimeout(timer)

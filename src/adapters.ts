@@ -59,6 +59,7 @@ export interface CreatedDecision {
   readonly reachable?: boolean
   readonly reachableChannels?: number
   readonly deviceCount?: number
+  readonly approvalUrl?: string
 }
 
 /** A verified, parsed answer callback, keyed by `correlationId`. */
@@ -645,6 +646,7 @@ export const createAdapterKernel = (helpersLabel: string): AdapterKernel => {
       reachable: created.reachable,
       reachableChannels: created.reachableChannels,
       deviceCount: created.deviceCount,
+      ...(created.approvalUrl ? { approvalUrl: created.approvalUrl } : {}),
     }
   }
 
