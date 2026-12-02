@@ -251,8 +251,10 @@ export type DecisionStatus = 'pending' | 'answered' | 'expired' | 'cancelled'
  * What `decisions.create()` and `decisions.ask()` can report.
  *
  * `stopped` means the workspace kill switch refused the create: no decision was
- * opened and nobody was asked. It is terminal and never an approval. Reading a
- * decision (`get`, `list`, `answer`) never returns it.
+ * opened and nobody was asked. `ask()` also reports it when the agent was stopped
+ * while it waited, and then the decision it opened was cancelled. It is terminal
+ * and never an approval. Reading a decision (`get`, `list`, `answer`) never
+ * returns it.
  */
 export type CreatedDecisionStatus = DecisionStatus | 'stopped'
 
@@ -461,6 +463,9 @@ export interface AuthorizationEvaluation {
   readonly policy: string | null
   readonly reason: string
   readonly authorizationId: string | null
+  /** Present when the agent was stopped. A caller that sends `requires_human` to its own approver must stop instead when `stopped` is true. */
+  readonly stopped?: true
+  readonly handoffAction?: 'stop'
 }
 
 // ---------------------------------------------------------------------------
@@ -703,7 +708,7 @@ export interface AskDecision extends DecisionSubject {
 }
 
 export interface AskResult extends DecisionReachability {
-  /** On `stopped` this names no stored decision: there is nothing to poll, answer or cancel. */
+  /** On `stopped` there is nothing to poll, answer or cancel: no decision was opened, or the one opened was cancelled. */
   readonly decisionId: string
   readonly status: CreatedDecisionStatus
   readonly answered: boolean

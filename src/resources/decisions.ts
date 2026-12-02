@@ -29,6 +29,9 @@ import {
 const POLL_WINDOW_SECONDS = 50
 const DEFAULT_ASK_TIMEOUT_MS = 55_000
 
+const askStatusOfPolledDecision = (polled: Decision): CreatedDecisionStatus =>
+  polled.handoffAction === 'stop' ? 'stopped' : polled.status
+
 // Human-in-the-loop decisions: ask a specific end-user to approve, then resume
 // on their answer via webhook or poll. See the Partner integration guide.
 export interface DecisionsResource {
@@ -125,7 +128,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
           const polled = await request<Decision>('GET', `/decisions/${created.decisionId}`, {
             wait: waitSeconds,
           }, { signal: controller.signal })
-          status = polled.status
+          status = askStatusOfPolledDecision(polled)
           answered = polled.answered
           value = polled.value
           consecutiveFailures = 0

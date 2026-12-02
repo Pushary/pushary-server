@@ -4,6 +4,7 @@ import { createPusharyServer } from './client'
 import { isApproved } from './util'
 import type {
   AskResult,
+  AuthorizationEvaluation,
   CreatedDecisionStatus,
   Decision,
   DecisionAnswerResult,
@@ -113,6 +114,73 @@ describe('a decision that was open when the agent was stopped', () => {
   })
 })
 
+describe('an ask that was waiting when the agent was stopped', () => {
+  const PENDING = { decisionId: 'd1', status: 'pending', answered: false, type: 'confirm' }
+  const CANCELLED = { ...PENDING, status: 'cancelled', value: null }
+  const STOPPED_MID_WAIT = { ...CANCELLED, handoffAction: 'stop', hint: STOPPED.hint }
+
+  const stubWaitingServer = (polled: object): string[] => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const path = new URL(url).pathname.replace('/api/v1/server', '')
+      calls.push(`${init.method} ${path}`)
+      if (path === '/authorize') return Response.json(REQUIRES_HUMAN)
+      return Response.json(init.method === 'POST' ? PENDING : polled)
+    })
+    return calls
+  }
+
+  it('reports stopped, unapproved, and stops polling', async () => {
+    const calls = stubWaitingServer(STOPPED_MID_WAIT)
+    const result = await client().decisions.ask({ question: 'Go?', timeoutMs: 30_000 })
+    expect(result).toMatchObject({ decisionId: 'd1', status: 'stopped', answered: false, value: null, approved: false })
+    expect(calls).toEqual(['POST /decisions', 'GET /decisions/d1'])
+  })
+
+  it('keeps a plain cancel, and a cancel from a server that sends no handoff, as cancelled', async () => {
+    stubWaitingServer(CANCELLED)
+    const result = await client().decisions.ask({ question: 'Go?', timeoutMs: 30_000 })
+    expect(result).toMatchObject({ status: 'cancelled', approved: false })
+  })
+
+  it('denies at the gate with the stop', async () => {
+    stubWaitingServer(STOPPED_MID_WAIT)
+    const gate = kernel.createGate(CONFIG)
+    expect(await gate({ toolName: 't', callId: 'c', sessionId: 's', question: 'Go?', externalId: 'u' })).toEqual({
+      approved: false,
+      reason: DENIED_STOPPED,
+      stopped: true,
+    })
+  })
+
+  it('never runs a protected action and says why', async () => {
+    stubWaitingServer(STOPPED_MID_WAIT)
+    const run = vi.fn(async () => 'ran')
+    const outcome = await kernel.protect(CONFIG)({ action: 'refund.create', externalId: 'u', callId: 'c', runId: 'r', run })
+    expect(outcome).toEqual({ ok: false, reason: DENIED_STOPPED })
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('fails authorize closed with the stop', async () => {
+    stubWaitingServer(STOPPED_MID_WAIT)
+    expect(await client().authorize({ toolName: 'refund.create' })).toMatchObject({ approved: false, reason: DENIED_STOPPED })
+  })
+})
+
+describe('a policy evaluation for a stopped site', () => {
+  it('passes the stop through to a caller that owns its own approver', async () => {
+    const stoppedEvaluation = { ...REQUIRES_HUMAN, stopped: true, handoffAction: 'stop' }
+    vi.stubGlobal('fetch', async () => Response.json(stoppedEvaluation))
+    expect(await client().evaluateAuthorization({ toolName: 'refund.create' })).toEqual(stoppedEvaluation)
+  })
+
+  it('leaves both fields absent when the site is not stopped', async () => {
+    vi.stubGlobal('fetch', async () => Response.json(REQUIRES_HUMAN))
+    const evaluation = await client().evaluateAuthorization({ toolName: 'refund.create' })
+    expect([evaluation.stopped, evaluation.handoffAction]).toEqual([undefined, undefined])
+  })
+})
+
 describe('where stopped can appear', () => {
   it('is typed on create and ask, and on no read', () => {
     expectTypeOf<CreatedDecisionStatus>().toEqualTypeOf<DecisionStatus | 'stopped'>()
@@ -122,6 +190,8 @@ describe('where stopped can appear', () => {
     expectTypeOf<ListedDecision['status']>().toEqualTypeOf<DecisionStatus>()
     expectTypeOf<DecisionAnswerResult['status']>().toEqualTypeOf<DecisionStatus>()
     expectTypeOf<Decision['handoffAction']>().toEqualTypeOf<'stop' | undefined>()
+    expectTypeOf<AuthorizationEvaluation['stopped']>().toEqualTypeOf<true | undefined>()
+    expectTypeOf<AuthorizationEvaluation['handoffAction']>().toEqualTypeOf<'stop' | undefined>()
     expectTypeOf<'stopped'>().not.toMatchTypeOf<DecisionStatus>()
   })
 })
