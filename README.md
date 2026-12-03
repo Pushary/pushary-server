@@ -186,7 +186,7 @@ await pushary.notifications.send({
 ### Decisions (lower-level)
 
 For long waits or your own resume logic, use `create` + a webhook or `get`, and
-`verifyWebhookSignature`. Full guide: [Embed human approval](https://pushary.com/docs/agents/embed).
+`verifyWebhookSignature`. Full guide: [Answers that come later](https://pushary.com/docs/agents/build/answers-later).
 
 ```typescript
 import { verifyWebhookSignature } from '@pushary/server'
