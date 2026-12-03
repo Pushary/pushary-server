@@ -61,6 +61,8 @@ const pushary = createPusharyServer({ apiKey: process.env.PUSHARY_API_KEY! })
 
 const { universalLink } = await pushary.enroll('user-123')
 // Once per user: show universalLink as a button or QR code.
+// The link connects one phone app and one browser at most, and lasts a day.
+// enroll('user-123', { expiresInSeconds: 600, confirmDevice: true }) is stricter.
 
 const { approved } = await pushary.decisions.ask({
   externalId: 'user-123',
@@ -189,7 +191,7 @@ For long waits or your own resume logic, use `create` + a webhook or `get`, and
 `verifyWebhookSignature`. Full guide: [Answers that come later](https://pushary.com/docs/agents/build/answers-later).
 
 ```typescript
-import { verifyWebhookSignature } from '@pushary/server'
+import { TIMESTAMPED_SIGNATURE_HEADER, verifyWebhookSignature } from '@pushary/server'
 
 // Create (async by default). Always pass an idempotencyKey.
 const decision = await pushary.decisions.create({
@@ -207,10 +209,26 @@ if (state.answered) console.log(state.value)
 // Relay an answer collected in your own app.
 await pushary.decisions.answer(decision.decisionId, 'yes')
 
-// Verify a webhook callback (fetch the secret once and cache it).
+// Verify a webhook callback (fetch the secret once and cache it). Pass the
+// Pushary-Signature header: it is refused once it is more than 5 minutes old.
 const { webhookSecret } = await pushary.decisions.getWebhookSecret()
-const ok = verifyWebhookSignature(rawBody, signatureHeader, webhookSecret)
+const ok = verifyWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)
 ```
+
+### Confirm the device before it gets decisions
+
+A connect link can be forwarded, and the first device to open it is connected. To check who connected before any decision reaches them, ask for confirmation:
+
+```typescript
+const { universalLink } = await pushary.enroll('user-123', { confirmDevice: true })
+
+// Later, after your own check (for example, the user confirms in your app):
+const { devices } = await pushary.endUserDevices('user-123')
+const waiting = devices.find((device) => device.status === 'awaiting_confirmation')
+if (waiting) await pushary.confirmEndUserDevice('user-123', waiting.id)
+```
+
+Until you confirm it, the device receives no decision and is not counted as reachable.
 
 ### When the agent was stopped
 
@@ -250,6 +268,8 @@ import {
   isApproved,
   parseDecisionCallback,
   SIGNATURE_HEADER,
+  TIMESTAMPED_SIGNATURE_HEADER,
+  verifyWebhookSignature,
 } from '@pushary/server'
 
 // deterministicKey(parts: readonly string[]): string
@@ -265,13 +285,17 @@ isApproved({ status: 'answered', type: 'confirm', value: 'yes' })  // true
 isApproved({ status: 'answered', type: 'confirm', value: 'no' })   // false
 isApproved({ status: 'pending', type: 'confirm', value: null })    // false
 
-// SIGNATURE_HEADER: 'x-pushary-signature', the header carrying the signature.
+// TIMESTAMPED_SIGNATURE_HEADER: 'pushary-signature', `t=<unix seconds>,v1=<hex
+//   HMAC-SHA256 of "<t>.<raw body>">`. Checked against a 300 second tolerance.
+// SIGNATURE_HEADER: 'x-pushary-signature', the HMAC of the body alone. Still
+//   sent and still verified, but verifying it alone gives no replay protection:
+//   a captured callback can be resent later. Use the header above.
 // parseDecisionCallback(rawBody: string): DecisionCallback | null
 //   Takes the RAW body string, not a parsed object, and returns null if the
 //   payload is not a well-formed callback. Verify the signature first.
 app.post('/webhooks/pushary', async (req, res) => {
   const rawBody = req.rawBody.toString('utf8')
-  if (!verifyWebhookSignature(rawBody, req.header(SIGNATURE_HEADER), webhookSecret)) {
+  if (!verifyWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)) {
     return res.sendStatus(401)
   }
 
@@ -295,11 +319,11 @@ app.post('/webhooks/pushary', async (req, res) => {
 Set an events URL in **Agent settings > Webhooks** to learn when an end user disconnects. `parseEnrollmentEvent(rawBody)` returns `{ event, eventId, externalId, channel, occurredAt }`, or `null` for any other body. Verify the signature first, with the same secret as decision callbacks.
 
 ```typescript
-import { parseEnrollmentEvent, SIGNATURE_HEADER, verifyWebhookSignature } from '@pushary/server'
+import { parseEnrollmentEvent, TIMESTAMPED_SIGNATURE_HEADER, verifyWebhookSignature } from '@pushary/server'
 
 app.post('/webhooks/pushary-events', async (req, res) => {
   const rawBody = req.rawBody.toString('utf8')
-  if (!verifyWebhookSignature(rawBody, req.header(SIGNATURE_HEADER), webhookSecret)) {
+  if (!verifyWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)) {
     return res.sendStatus(401)
   }
 

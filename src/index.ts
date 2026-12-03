@@ -68,6 +68,11 @@ export type {
   EnrollmentEvent,
   WebhookSecret,
   EnrollResult,
+  EnrollOptions,
+  EndUserDevice,
+  EndUserDeviceStatus,
+  EndUserDeviceList,
+  ConfirmDeviceResult,
   AskDecision,
   AskResult,
   IssueBoundKey,
@@ -85,6 +90,14 @@ export type { DecisionsResource } from './resources/decisions'
 export type { KeysResource } from './resources/keys'
 export type { RemindersResource, ScheduleReminder, Reminder, ReminderResult } from './resources/reminders'
 
-export { verifyWebhookSignature, parseDecisionCallback, parseEnrollmentEvent, SIGNATURE_HEADER } from './webhook'
+export {
+  verifyWebhookSignature,
+  parseDecisionCallback,
+  parseEnrollmentEvent,
+  SIGNATURE_HEADER,
+  TIMESTAMPED_SIGNATURE_HEADER,
+  DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
+  type VerifyWebhookOptions,
+} from './webhook'
 
 export { deterministicKey, isApproved } from './util'

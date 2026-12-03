@@ -1,23 +1,78 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import type { DecisionCallback, EnrollmentEvent } from './types'
 
-// The header carrying the HMAC-SHA256 signature of the raw callback body.
+// The header carrying the HMAC-SHA256 signature of the raw callback body. It
+// carries no timestamp, so a captured callback can be replayed: prefer
+// TIMESTAMPED_SIGNATURE_HEADER.
 export const SIGNATURE_HEADER = 'x-pushary-signature'
 
+// The header carrying `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`.
+// Sent on every callback alongside SIGNATURE_HEADER.
+export const TIMESTAMPED_SIGNATURE_HEADER = 'pushary-signature'
+
+export const DEFAULT_SIGNATURE_TOLERANCE_SECONDS = 300
+
+export interface VerifyWebhookOptions {
+  // How far the signed timestamp may sit from now, either way. Default 300.
+  readonly toleranceSeconds?: number
+  // The current time in unix seconds, for tests. Default: the system clock.
+  readonly nowSeconds?: number
+}
+
+const hmacHex = (secret: string, content: string): string =>
+  createHmac('sha256', secret).update(content).digest('hex')
+
+const sameSignature = (expected: string, received: string): boolean => {
+  const a = Buffer.from(expected)
+  const b = Buffer.from(received)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+interface TimestampedSignature {
+  readonly timestamp: number
+  readonly signatures: readonly string[]
+}
+
+const TIMESTAMP_PATTERN = /^\d{1,12}$/
+
+const parseTimestampedSignature = (header: string): TimestampedSignature | null => {
+  const parts = header.split(',').map((part) => part.trim())
+  const values = (key: string): string[] =>
+    parts.filter((part) => part.startsWith(`${key}=`)).map((part) => part.slice(key.length + 1))
+  const [timestamp] = values('t')
+  const signatures = values('v1').filter((signature) => signature.length > 0)
+  if (timestamp === undefined || !TIMESTAMP_PATTERN.test(timestamp) || signatures.length === 0) return null
+  return { timestamp: Number(timestamp), signatures }
+}
+
+const isTimestampedSignature = (signature: string): boolean => signature.trimStart().startsWith('t=')
+
+const verifyTimestamped = (rawBody: string, header: string, secret: string, options: VerifyWebhookOptions): boolean => {
+  const parsed = parseTimestampedSignature(header)
+  if (!parsed) return false
+  const tolerance = options.toleranceSeconds ?? DEFAULT_SIGNATURE_TOLERANCE_SECONDS
+  const now = options.nowSeconds ?? Math.floor(Date.now() / 1000)
+  if (Math.abs(now - parsed.timestamp) > tolerance) return false
+  const expected = hmacHex(secret, `${parsed.timestamp}.${rawBody}`)
+  return parsed.signatures.some((signature) => sameSignature(expected, signature))
+}
+
 // Verify a Pushary webhook. Pass the RAW request body (not re-serialized JSON),
-// the X-Pushary-Signature header, and your webhook secret (decisions.getWebhookSecret()).
-// Constant-time comparison; returns false on any mismatch.
+// a signature header, and your webhook secret (decisions.getWebhookSecret()).
+// Prefer the Pushary-Signature header: it is checked against its timestamp,
+// within 300 seconds by default, so a captured callback cannot be replayed later.
+// The X-Pushary-Signature header is still accepted as before. Constant-time
+// comparison; returns false on any mismatch.
 export const verifyWebhookSignature = (
   rawBody: string,
   signature: string | null | undefined,
   secret: string,
+  options: VerifyWebhookOptions = {},
 ): boolean => {
   if (!signature || !secret) return false
-  const expected = createHmac('sha256', secret).update(rawBody).digest('hex')
-  const a = Buffer.from(expected)
-  const b = Buffer.from(signature)
-  if (a.length !== b.length) return false
-  return timingSafeEqual(a, b)
+  return isTimestampedSignature(signature)
+    ? verifyTimestamped(rawBody, signature, secret, options)
+    : sameSignature(hmacHex(secret, rawBody), signature)
 }
 
 // Parse a verified decision callback body into a typed object. Returns null if the

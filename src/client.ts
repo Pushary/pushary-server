@@ -2,6 +2,9 @@ import type {
   PusharyConfig,
   RequestContext,
   EnrollResult,
+  EnrollOptions,
+  EndUserDeviceList,
+  ConfirmDeviceResult,
   AuthorizationEvaluation,
   AuthorizationQuery,
   DecisionReach,
@@ -53,7 +56,13 @@ export interface PusharyServer {
   // Connect one of your end-users' phones (keyless, no Pushary account for them).
   // Returns a single-use universalLink to show them; one tap turns on approvals.
   // Requires the Partner plan.
-  readonly enroll: (externalId: string) => Promise<EnrollResult>
+  readonly enroll: (externalId: string, options?: EnrollOptions) => Promise<EnrollResult>
+  // The end-user's phones and browsers, including any waiting for confirmation.
+  // Requires the Partner plan.
+  readonly endUserDevices: (externalId: string) => Promise<EndUserDeviceList>
+  // Let a device that opened a confirmDevice link start receiving decisions.
+  // Requires the Partner plan.
+  readonly confirmEndUserDevice: (externalId: string, deviceId: string) => Promise<ConfirmDeviceResult>
   // Can this end-user be reached, and by whose hands? A read-only preflight, so
   // you can decide how to deliver BEFORE opening a decision and parking a run on
   // it. Opens nothing, mints nothing, costs no quota.
@@ -102,7 +111,12 @@ export const createPusharyServer = (config: PusharyConfig): PusharyServer => {
     evaluateAuthorization: createEvaluateAuthorization(request),
     consumeAuthorization: createConsumeAuthorization(request),
     recordExecution: createRecordExecution(request),
-    enroll: (externalId: string) => request<EnrollResult>('POST', '/enroll', { externalId }),
+    enroll: (externalId: string, options?: EnrollOptions) =>
+      request<EnrollResult>('POST', '/enroll', { externalId, ...options }),
+    endUserDevices: (externalId: string) =>
+      request<EndUserDeviceList>('GET', `/end-users/${encodeURIComponent(externalId)}/devices`),
+    confirmEndUserDevice: (externalId: string, deviceId: string) =>
+      request<ConfirmDeviceResult>('POST', `/end-users/${encodeURIComponent(externalId)}/devices/${encodeURIComponent(deviceId)}/confirm`),
     reachability: (externalId: string) =>
       request<DecisionReach>('GET', '/reachability', { externalId }),
   })

@@ -678,6 +678,41 @@ export interface EnrollResult {
   // else a web-push fallback page.
   readonly universalLink: string
   readonly expiresInSeconds: number
+  // True when a phone or browser that opens this link waits for
+  // confirmEndUserDevice() before it receives any decision.
+  readonly confirmDevice?: boolean
+}
+
+export interface EnrollOptions {
+  // How long the link stays valid, 60 to 86400 seconds. Default 86400.
+  readonly expiresInSeconds?: number
+  // Hold the device that opens the link until you confirm it, so a forwarded
+  // link cannot quietly receive this end-user's decisions.
+  readonly confirmDevice?: boolean
+}
+
+export type EndUserDeviceStatus = 'awaiting_confirmation' | 'connected'
+
+export interface EndUserDevice {
+  readonly id: string
+  readonly channel: 'phone' | 'browser'
+  readonly status: EndUserDeviceStatus
+  readonly platform: 'ios' | 'android' | null
+  readonly deviceName: string | null
+  readonly createdAt: string
+}
+
+export interface EndUserDeviceList {
+  readonly externalId: string
+  readonly devices: readonly EndUserDevice[]
+}
+
+export interface ConfirmDeviceResult {
+  readonly confirmed: true
+  readonly alreadyConfirmed: boolean
+  readonly externalId: string
+  readonly deviceId: string
+  readonly channel: 'phone' | 'browser'
 }
 
 // Input for decisions.ask() — create a decision and block (durably polling)
