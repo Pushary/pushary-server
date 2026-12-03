@@ -335,6 +335,17 @@ app.post('/webhooks/pushary-events', async (req, res) => {
 })
 ```
 
+### Erase an end user
+
+When one of your customers asks you to delete their data, erase them from your server with your full-access key. Requires the Partner plan.
+
+```typescript
+const erasure = await pushary.endUsers.erase('user-123')
+// { erased: true, erasureId, externalId, erasedAt, cancelledDecisions, removed: { phones, macs, browsers, decisions, ... } }
+```
+
+This removes their phones, Macs and browser subscriptions, deletes their decision and notification history, and refuses connect links you already sent them. Decisions still waiting are cancelled first, so a waiting agent gets a cancellation, never an approval. A second call returns the same shape with zero counts. Pushary keeps a record that the erasure happened (when, which key, the counts), with no question text or answers in it and only a one-way hash of the id.
+
 ## Writing a framework adapter: `@pushary/server/adapters`
 
 Customers answer in the native Pushary app. Confirm, select, and input questions keep their existing meanings; a choice or typed answer is data, not permission to execute a protected tool. Enroll the customer from trusted application identity before asking. Legacy web links remain an optional delivery path.

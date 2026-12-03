@@ -790,6 +790,29 @@ export interface RevokeKeyResult {
   readonly revoked: boolean
 }
 
+export interface EndUserErasureCounts {
+  readonly phones: number
+  readonly macs: number
+  readonly browsers: number
+  readonly decisions: number
+  readonly interactions: number
+  readonly deliveries: number
+  readonly webhookDeliveries: number
+  readonly permits: number
+  readonly toolActions: number
+  readonly analyticsEvents: number
+  readonly boundKeys: number
+}
+
+export interface EndUserErasureResult {
+  readonly erased: true
+  readonly erasureId: string
+  readonly externalId: string
+  readonly erasedAt: string
+  readonly cancelledDecisions: number
+  readonly removed: EndUserErasureCounts
+}
+
 export type RequestFn = <T>(
   method: string,
   path: string,

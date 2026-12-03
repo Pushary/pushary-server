@@ -36,6 +36,8 @@ export type {
   DecisionSubject,
   DecisionDeliverability,
   DecisionReach,
+  EndUserErasureCounts,
+  EndUserErasureResult,
   DecisionParameters,
   ActionPresentation,
   PresentedChange,
@@ -88,6 +90,7 @@ export type { NotificationsResource } from './resources/notifications'
 export type { FlowsResource } from './resources/flows'
 export type { DecisionsResource } from './resources/decisions'
 export type { KeysResource } from './resources/keys'
+export type { EndUsersResource } from './resources/end-users'
 export type { RemindersResource, ScheduleReminder, Reminder, ReminderResult } from './resources/reminders'
 
 export {

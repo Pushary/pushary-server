@@ -23,6 +23,7 @@ import { createNotificationsResource, type NotificationsResource } from './resou
 import { createFlowsResource, type FlowsResource } from './resources/flows'
 import { createDecisionsResource, type DecisionsResource } from './resources/decisions'
 import { createKeysResource, type KeysResource } from './resources/keys'
+import { createEndUsersResource, type EndUsersResource } from './resources/end-users'
 import { createRemindersResource, type RemindersResource } from './resources/reminders'
 import { createAuthorize, createEvaluateAuthorization } from './authorize'
 import { createConsumeAuthorization, createRecordExecution } from './permits'
@@ -39,6 +40,9 @@ export interface PusharyServer {
   readonly decisions: DecisionsResource
   // Mint/rotate per-end-user bound keys for multi-tenant Partner integrations.
   readonly keys: KeysResource
+  // Erase everything Pushary holds about one of your end users. Requires the
+  // Partner plan and a full-access key.
+  readonly endUsers: EndUsersResource
   // Ask policy whether one action may proceed, and a person only if policy
   // defers. allow and deny come back without anyone being paged. Requires the
   // Partner plan.
@@ -106,6 +110,7 @@ export const createPusharyServer = (config: PusharyConfig): PusharyServer => {
     flows: createFlowsResource(request),
     decisions,
     keys: createKeysResource(request),
+    endUsers: createEndUsersResource(request),
     reminders: createRemindersResource(request),
     authorize: createAuthorize(request, decisions),
     evaluateAuthorization: createEvaluateAuthorization(request),
