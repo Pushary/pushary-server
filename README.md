@@ -1,5 +1,23 @@
 # @pushary/server
 
+Let your users approve what your AI agent does, from their phone. They get a push titled with your product name, tap Approve or Deny, and your TypeScript code gets the answer.
+
+Works with any Node.js agent. Ready-made adapters exist for the [Vercel AI SDK](https://github.com/Pushary/pushary-ai-sdk), [LangGraph](https://github.com/Pushary/pushary-langgraph), [Mastra](https://github.com/Pushary/pushary-mastra), the [OpenAI Agents SDK](https://github.com/Pushary/pushary-openai-agents) and the [Claude Agent SDK](https://github.com/Pushary/pushary-claude-agent-sdk).
+
+<p align="center">
+  <img src="https://pushary.com/press/readme/builder-approval-light.png" alt="An AI finance agent asks its user on their phone to approve sending $300 to a vendor, with Approve, Deny and Deny with note" width="720" />
+</p>
+
+[Try an approval in your browser, no account needed](https://pushary.com/try?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-server) · [Embed docs](https://pushary.com/docs/agents/embed?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-server)
+
+## Questions this answers
+
+- **How do I add a human approval step to my AI agent?** Connect each user's phone once with `enroll()`, then call `decisions.ask()` when the agent needs a yes. Your code gets the answer.
+- **Do my users need a Pushary account?** No. They install the free Pushary app and open your link once. They never sign up or pay.
+- **What happens if the user doesn't answer?** A denial, an expired question or no answer at all gives `approved: false`.
+- **Can I see who approved what?** Yes. Pushary keeps the decision record and an [audit log](https://pushary.com/docs/agents/audit-log?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-server).
+- **Can I try it before signing up?** Yes. The [browser demo](https://pushary.com/try?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-server) needs no account. Asking your own users needs a Pushary Partner plan, from $99 a month.
+
 Human-in-the-loop (HITL) for AI agents. Your agent asks, and a person approves or answers on their phone by push notification.
 
 This is the server SDK for [Pushary](https://pushary.com). It also sends push notifications.
