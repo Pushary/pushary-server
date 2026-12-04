@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   createPusharyServer,
   deterministicKey,
@@ -446,19 +446,29 @@ describe('the structured action model', () => {
 })
 
 describe('ask deadline', () => {
-  it('returns the existing pending decision on poll timeout, but propagates caller cancellation', async () => {
-    for (const cancel of [false, true]) {
-      const controller = new AbortController()
-      globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
-        if (init?.method === 'POST') return Response.json({ decisionId: 'pending1', status: 'pending', answered: false })
-        return new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
-          if (cancel) controller.abort(new Error('Caller stopped'))
-        })
-      }) as typeof fetch
-      const pending = px().decisions.ask({ question: 'Approve?', timeoutMs: 10, signal: controller.signal })
-      if (cancel) await expect(pending).rejects.toThrow('Caller stopped')
-      else expect(await pending).toMatchObject({ decisionId: 'pending1', status: 'pending', approved: false })
+  afterEach(() => { vi.useRealTimers() })
+
+  it.each(['timeout', 'cancel'] as const)('handles %s during a pending poll', async (outcome) => {
+    vi.useFakeTimers()
+    const caller = new AbortController()
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_url, init) => {
+      if (init?.method === 'POST') return Response.json({ decisionId: 'pending1', status: 'pending', answered: false })
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true })
+      })
+    })
+    globalThis.fetch = fetch
+    const pending = px().decisions.ask({ question: 'Approve?', timeoutMs: 10, signal: caller.signal })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(fetch.mock.calls[1]?.[1]?.method).toBe('GET')
+
+    if (outcome === 'cancel') {
+      caller.abort(new Error('Caller stopped'))
+      await expect(pending).rejects.toThrow('Caller stopped')
+    } else {
+      await vi.advanceTimersByTimeAsync(10)
+      expect(await pending).toMatchObject({ decisionId: 'pending1', status: 'pending', approved: false })
     }
   })
 
