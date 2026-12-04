@@ -689,6 +689,7 @@ export interface EnrollOptions {
   // Hold the device that opens the link until you confirm it, so a forwarded
   // link cannot quietly receive this end-user's decisions.
   readonly confirmDevice?: boolean
+  readonly phone?: string
 }
 
 export type EndUserDeviceStatus = 'awaiting_confirmation' | 'connected'
