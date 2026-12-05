@@ -739,7 +739,13 @@ export const createAdapterKernel = (helpersLabel: string): AdapterKernel => {
   })
 }
 
-export { SIGNATURE_HEADER, verifyWebhookSignature, parseDecisionCallback } from './webhook'
+export {
+  SIGNATURE_HEADER,
+  TIMESTAMPED_SIGNATURE_HEADER,
+  verifyWebhookSignature,
+  verifyTimestampedWebhookSignature,
+  parseDecisionCallback,
+} from './webhook'
 export { DENIED_STOPPED, decisionFingerprint, deterministicKey, isApproved } from './util'
 export type {
   AskResult,

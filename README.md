@@ -190,10 +190,10 @@ await pushary.notifications.send({
 ### Decisions (lower-level)
 
 For long waits or your own resume logic, use `create` + a webhook or `get`, and
-`verifyWebhookSignature`. Full guide: [Answers that come later](https://pushary.com/docs/agents/build/answers-later).
+`verifyTimestampedWebhookSignature`. Full guide: [Answers that come later](https://pushary.com/docs/agents/build/answers-later).
 
 ```typescript
-import { TIMESTAMPED_SIGNATURE_HEADER, verifyWebhookSignature } from '@pushary/server'
+import { TIMESTAMPED_SIGNATURE_HEADER, verifyTimestampedWebhookSignature } from '@pushary/server'
 
 // Create (async by default). Always pass an idempotencyKey.
 const decision = await pushary.decisions.create({
@@ -212,9 +212,10 @@ if (state.answered) console.log(state.value)
 await pushary.decisions.answer(decision.decisionId, 'yes')
 
 // Verify a webhook callback (fetch the secret once and cache it). Pass the
-// Pushary-Signature header: it is refused once it is more than 5 minutes old.
+// Pushary-Signature header: it is refused once it is more than 5 minutes old,
+// and a value without a timestamp is refused too.
 const { webhookSecret } = await pushary.decisions.getWebhookSecret()
-const ok = verifyWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)
+const ok = verifyTimestampedWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)
 ```
 
 ### Confirm the device before it gets decisions
@@ -271,7 +272,7 @@ import {
   parseDecisionCallback,
   SIGNATURE_HEADER,
   TIMESTAMPED_SIGNATURE_HEADER,
-  verifyWebhookSignature,
+  verifyTimestampedWebhookSignature,
 } from '@pushary/server'
 
 // deterministicKey(parts: readonly string[]): string
@@ -288,16 +289,19 @@ isApproved({ status: 'answered', type: 'confirm', value: 'no' })   // false
 isApproved({ status: 'pending', type: 'confirm', value: null })    // false
 
 // TIMESTAMPED_SIGNATURE_HEADER: 'pushary-signature', `t=<unix seconds>,v1=<hex
-//   HMAC-SHA256 of "<t>.<raw body>">`. Checked against a 300 second tolerance.
+//   HMAC-SHA256 of "<t>.<raw body>">`. verifyTimestampedWebhookSignature checks
+//   it against a 300 second tolerance and refuses any value without a timestamp.
 // SIGNATURE_HEADER: 'x-pushary-signature', the HMAC of the body alone. Still
-//   sent and still verified, but verifying it alone gives no replay protection:
-//   a captured callback can be resent later. Use the header above.
+//   sent, and verifyWebhookSignature still accepts it, but it gives no replay
+//   protection: a captured callback can be resent later. verifyWebhookSignature
+//   also accepts that value in the header above, so a captured callback can be
+//   replayed through it too. Use verifyTimestampedWebhookSignature.
 // parseDecisionCallback(rawBody: string): DecisionCallback | null
 //   Takes the RAW body string, not a parsed object, and returns null if the
 //   payload is not a well-formed callback. Verify the signature first.
 app.post('/webhooks/pushary', async (req, res) => {
   const rawBody = req.rawBody.toString('utf8')
-  if (!verifyWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)) {
+  if (!verifyTimestampedWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)) {
     return res.sendStatus(401)
   }
 
@@ -321,11 +325,11 @@ app.post('/webhooks/pushary', async (req, res) => {
 Set an events URL in **Agent settings > Webhooks** to learn when an end user disconnects. `parseEnrollmentEvent(rawBody)` returns `{ event, eventId, externalId, channel, occurredAt }`, or `null` for any other body. Verify the signature first, with the same secret as decision callbacks.
 
 ```typescript
-import { parseEnrollmentEvent, TIMESTAMPED_SIGNATURE_HEADER, verifyWebhookSignature } from '@pushary/server'
+import { parseEnrollmentEvent, TIMESTAMPED_SIGNATURE_HEADER, verifyTimestampedWebhookSignature } from '@pushary/server'
 
 app.post('/webhooks/pushary-events', async (req, res) => {
   const rawBody = req.rawBody.toString('utf8')
-  if (!verifyWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)) {
+  if (!verifyTimestampedWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)) {
     return res.sendStatus(401)
   }
 

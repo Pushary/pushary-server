@@ -1,7 +1,7 @@
 import { createHmac } from 'crypto'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPusharyServer } from './client'
-import { verifyWebhookSignature } from './webhook'
+import { verifyTimestampedWebhookSignature, verifyWebhookSignature } from './webhook'
 
 const SECRET = 'whsec_test'
 const BODY = JSON.stringify({ correlationId: 'decision-1', answer: 'yes', value: 'yes', answeredAt: '2026-12-03T10:00:00Z' })
@@ -46,6 +46,47 @@ it('refuses a Pushary-Signature whose timestamp or body was changed, or that is 
 it('accepts any one matching v1 signature in the header', () => {
   const header = `t=${SIGNED_AT},v1=${hmac('unrelated')},v1=${hmac(`${SIGNED_AT}.${BODY}`)}`
   expect(verifyWebhookSignature(BODY, header, SECRET, { nowSeconds: SIGNED_AT })).toBe(true)
+})
+
+it('refuses a captured X-Pushary-Signature value replayed in the Pushary-Signature header when verified strictly', () => {
+  const captured = hmac(BODY)
+  expect(verifyWebhookSignature(BODY, captured, SECRET, { nowSeconds: SIGNED_AT + 86_400 })).toBe(true)
+  expect(verifyTimestampedWebhookSignature(BODY, captured, SECRET, { nowSeconds: SIGNED_AT + 86_400 })).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, `  ${captured}`, SECRET, { nowSeconds: SIGNED_AT })).toBe(false)
+})
+
+it('accepts a fresh Pushary-Signature when verified strictly, and refuses a stale, future, tampered or missing one', () => {
+  for (const drift of [0, 300, -300]) {
+    expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT + drift })).toBe(true)
+  }
+  expect(verifyTimestampedWebhookSignature(BODY, `  ${timestamped(SIGNED_AT)}`, SECRET, { nowSeconds: SIGNED_AT })).toBe(true)
+  expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT + 301 })).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT - 301 })).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT + 3_000, toleranceSeconds: 3_600 })).toBe(true)
+  expect(verifyTimestampedWebhookSignature(BODY.replace('yes', 'no'), timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT })).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT, BODY, 'other'), SECRET, { nowSeconds: SIGNED_AT })).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, null, SECRET)).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), '', { nowSeconds: SIGNED_AT })).toBe(false)
+  for (const malformed of ['t=', `t=${SIGNED_AT}`, `t=${SIGNED_AT},v1=`, `t=abc,v1=${hmac(BODY)}`, `v1=${hmac(`${SIGNED_AT}.${BODY}`)}`]) {
+    expect(verifyTimestampedWebhookSignature(BODY, malformed, SECRET, { nowSeconds: SIGNED_AT })).toBe(false)
+  }
+})
+
+it('refuses every signature when the strict tolerance is not a finite, non-negative number', () => {
+  for (const toleranceSeconds of [Number.NaN, -1, Number.POSITIVE_INFINITY]) {
+    expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT + 86_400, toleranceSeconds })).toBe(false)
+    expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT, toleranceSeconds })).toBe(false)
+  }
+  expect(verifyTimestampedWebhookSignature(BODY, timestamped(SIGNED_AT), SECRET, { nowSeconds: SIGNED_AT, toleranceSeconds: 0 })).toBe(true)
+})
+
+it('refuses a strict signature with a repeated timestamp or a part without a value', () => {
+  const now = { nowSeconds: SIGNED_AT }
+  const good = timestamped(SIGNED_AT)
+  expect(verifyTimestampedWebhookSignature(BODY, `${good},t=${SIGNED_AT - 86_400}`, SECRET, now)).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, `t=${SIGNED_AT - 86_400},${good}`, SECRET, now)).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, `${good},garbage`, SECRET, now)).toBe(false)
+  expect(verifyTimestampedWebhookSignature(BODY, `${good},v0=ignored`, SECRET, now)).toBe(true)
 })
 
 it('sends the same enroll body as before when no options are given, and the options when they are', async () => {

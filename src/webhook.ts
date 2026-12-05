@@ -47,6 +47,14 @@ const parseTimestampedSignature = (header: string): TimestampedSignature | null 
 
 const isTimestampedSignature = (signature: string): boolean => signature.trimStart().startsWith('t=')
 
+const isUsableTolerance = (toleranceSeconds: number): boolean =>
+  Number.isFinite(toleranceSeconds) && toleranceSeconds >= 0
+
+const hasOneTimestampAndOnlyKeyedParts = (header: string): boolean => {
+  const parts = header.split(',').map((part) => part.trim())
+  return parts.every((part) => part.includes('=')) && parts.filter((part) => part.startsWith('t=')).length === 1
+}
+
 const verifyTimestamped = (rawBody: string, header: string, secret: string, options: VerifyWebhookOptions): boolean => {
   const parsed = parseTimestampedSignature(header)
   if (!parsed) return false
@@ -59,9 +67,10 @@ const verifyTimestamped = (rawBody: string, header: string, secret: string, opti
 
 // Verify a Pushary webhook. Pass the RAW request body (not re-serialized JSON),
 // a signature header, and your webhook secret (decisions.getWebhookSecret()).
-// Prefer the Pushary-Signature header: it is checked against its timestamp,
-// within 300 seconds by default, so a captured callback cannot be replayed later.
-// The X-Pushary-Signature header is still accepted as before. Constant-time
+// A value starting with `t=` is checked against its timestamp, within 300
+// seconds by default; any other value is checked as the body-only
+// X-Pushary-Signature. Because the mode follows the value, this alone gives no
+// replay protection: use verifyTimestampedWebhookSignature. Constant-time
 // comparison; returns false on any mismatch.
 export const verifyWebhookSignature = (
   rawBody: string,
@@ -73,6 +82,22 @@ export const verifyWebhookSignature = (
   return isTimestampedSignature(signature)
     ? verifyTimestamped(rawBody, signature, secret, options)
     : sameSignature(hmacHex(secret, rawBody), signature)
+}
+
+// Verify the Pushary-Signature header and nothing else. Unlike
+// verifyWebhookSignature, a value that is not `t=<unix seconds>,v1=<hex>` is
+// refused, so a captured X-Pushary-Signature value moved into this header
+// cannot be replayed. Use this for new integrations.
+export const verifyTimestampedWebhookSignature = (
+  rawBody: string,
+  signature: string | null | undefined,
+  secret: string,
+  options: VerifyWebhookOptions = {},
+): boolean => {
+  if (!signature || !secret || !isTimestampedSignature(signature)) return false
+  if (!isUsableTolerance(options.toleranceSeconds ?? DEFAULT_SIGNATURE_TOLERANCE_SECONDS)) return false
+  if (!hasOneTimestampAndOnlyKeyedParts(signature)) return false
+  return verifyTimestamped(rawBody, signature, secret, options)
 }
 
 // Parse a verified decision callback body into a typed object. Returns null if the

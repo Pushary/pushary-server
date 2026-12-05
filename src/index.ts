@@ -95,6 +95,7 @@ export type { RemindersResource, ScheduleReminder, Reminder, ReminderResult } fr
 
 export {
   verifyWebhookSignature,
+  verifyTimestampedWebhookSignature,
   parseDecisionCallback,
   parseEnrollmentEvent,
   SIGNATURE_HEADER,
