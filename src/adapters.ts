@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { createPusharyServer, type PusharyServer } from './client'
 import { DENIED_STOPPED, decisionFingerprint, isApproved } from './util'
-import { parseDecisionCallback, verifyWebhookSignature } from './webhook'
+import { parseDecisionCallback, verifyTimestampedWebhookSignature, verifyWebhookSignature } from './webhook'
 import type {
   AskResult,
   AuthorizationBinding,
@@ -121,16 +121,7 @@ export const describeAnswer = (type: DecisionType, result: AskResult): string =>
   return `The human answered: ${result.value ?? ''}`
 }
 
-/**
- * Verify a callback signature and parse it, or return null. The `answer` is what
- * you feed back into the framework's resume seam.
- */
-export const resolvePusharyCallback = (
-  rawBody: string,
-  signature: string | null | undefined,
-  secret: string,
-): PusharyCallback | null => {
-  if (!verifyWebhookSignature(rawBody, signature, secret)) return null
+const callbackFromBody = (rawBody: string): PusharyCallback | null => {
   const callback = parseDecisionCallback(rawBody)
   if (!callback) return null
   return {
@@ -142,6 +133,31 @@ export const resolvePusharyCallback = (
     answeredAt: callback.answeredAt,
   }
 }
+
+/**
+ * Verify a callback signature and parse it, or return null. The `answer` is what
+ * you feed back into the framework's resume seam. Accepts the body-only
+ * `X-Pushary-Signature`, which a captured callback can replay: prefer
+ * {@link resolveTimestampedPusharyCallback}.
+ */
+export const resolvePusharyCallback = (
+  rawBody: string,
+  signature: string | null | undefined,
+  secret: string,
+): PusharyCallback | null =>
+  verifyWebhookSignature(rawBody, signature, secret) ? callbackFromBody(rawBody) : null
+
+/**
+ * Verify a callback from its `Pushary-Signature` header and parse it, or return
+ * null. Refuses a body-only signature and a timestamp more than 300 seconds from
+ * now, so a captured callback cannot be replayed.
+ */
+export const resolveTimestampedPusharyCallback = (
+  rawBody: string,
+  signature: string | null | undefined,
+  secret: string,
+): PusharyCallback | null =>
+  verifyTimestampedWebhookSignature(rawBody, signature, secret) ? callbackFromBody(rawBody) : null
 
 /**
  * Connection-level options for a request-time approval gate. Everything that

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createHmac } from 'crypto'
 import {
   createAdapterKernel,
@@ -9,6 +9,7 @@ import {
   isAffirmative,
   renderApprovalQuestion,
   resolvePusharyCallback,
+  resolveTimestampedPusharyCallback,
   type AskResult,
   type AuthorizationEvaluation,
 } from './adapters'
@@ -738,6 +739,55 @@ describe('resolvePusharyCallback', () => {
 
   it('rejects a forged signature', () => {
     expect(resolvePusharyCallback(body, 'deadbeef', SECRET)).toBeNull()
+  })
+})
+
+describe('resolveTimestampedPusharyCallback', () => {
+  const body = JSON.stringify({ correlationId: 'd1', answer: 'yes', answeredAt: '', context: 'run_1' })
+  const nowSeconds = () => Math.floor(Date.now() / 1000)
+  const signTimestamped = (signed: string, unixSeconds: number) =>
+    `t=${unixSeconds},v1=${createHmac('sha256', SECRET).update(`${unixSeconds}.${signed}`).digest('hex')}`
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('verifies a fresh timestamped signature and parses the callback', () => {
+    expect(resolveTimestampedPusharyCallback(body, signTimestamped(body, nowSeconds()), SECRET)).toEqual({
+      correlationId: 'd1',
+      answer: 'yes',
+      value: 'yes',
+      approved: true,
+      context: 'run_1',
+      answeredAt: '',
+    })
+  })
+
+  it('refuses a replayed callback whose timestamp is past the tolerance', () => {
+    expect(resolveTimestampedPusharyCallback(body, signTimestamped(body, nowSeconds() - 301), SECRET)).toBeNull()
+  })
+
+  it('refuses a body-only signature', () => {
+    expect(resolveTimestampedPusharyCallback(body, sign(body), SECRET)).toBeNull()
+  })
+
+  it('refuses a signature over a different body, and a missing signature', () => {
+    const other = JSON.stringify({ correlationId: 'd1', answer: 'no', answeredAt: '' })
+    expect(resolveTimestampedPusharyCallback(body, signTimestamped(other, nowSeconds()), SECRET)).toBeNull()
+    expect(resolveTimestampedPusharyCallback(body, null, SECRET)).toBeNull()
+  })
+
+  it('returns null for a signed body that is not a decision callback', () => {
+    const enrollment = JSON.stringify({ event: 'enrollment.disconnected' })
+    expect(resolveTimestampedPusharyCallback(enrollment, signTimestamped(enrollment, nowSeconds()), SECRET)).toBeNull()
+  })
+
+  it('accepts a callback signed at the edge of the tolerance even when the clock moves on', () => {
+    const start = Date.now()
+    const signedAt = Math.floor(start / 1000) - 299
+    let reads = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => start + 2_000 * reads++)
+    expect(resolveTimestampedPusharyCallback(body, signTimestamped(body, signedAt), SECRET)?.approved).toBe(true)
   })
 })
 
