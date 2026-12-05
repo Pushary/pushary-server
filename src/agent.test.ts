@@ -213,6 +213,22 @@ describe('decisions reachability (§8.2)', () => {
     await px().decisions.create({ question: 'q', externalId: 'u', requireReachable: true })
     expect(calls[0].body?.requireReachable).toBe(true)
   })
+
+  it('create sends escalate untouched and returns the planned call', async () => {
+    const calls = installFetch([() => ({ json: { decisionId: 'd', status: 'pending', answered: false, phoneCall: { status: 'planned', ringsAt: '2026-12-05T10:02:00.000Z' } } })])
+    const created = await px().decisions.create({ question: 'q', externalId: 'u', escalate: { call: { afterSeconds: 120 } } })
+    expect(calls[0].body?.escalate).toEqual({ call: { afterSeconds: 120 } })
+    expect(created.phoneCall).toEqual({ status: 'planned', ringsAt: '2026-12-05T10:02:00.000Z' })
+    expect(created.phoneCallNotPlanned).toBeUndefined()
+  })
+
+  it('ask forwards escalate, and leaves it out when the caller did not set one', async () => {
+    const calls = installFetch([() => ({ json: { decisionId: 'd', status: 'pending', answered: false, phoneCallNotPlanned: { reason: 'not_requested' } } })])
+    await px().decisions.ask({ question: 'q', externalId: 'u', escalate: { call: false }, timeoutMs: 0 })
+    await px().decisions.ask({ question: 'q', externalId: 'u', timeoutMs: 0 })
+    expect(calls[0].body?.escalate).toEqual({ call: false })
+    expect(calls[1].body && 'escalate' in calls[1].body).toBe(false)
+  })
 })
 
 describe('keys resource (bound-key issuance)', () => {
@@ -271,6 +287,17 @@ describe('parseDecisionCallback (§8.3)', () => {
     const parsed = parseDecisionCallback(JSON.stringify({ correlationId: 'c_1', answer: 'no' }))
     expect(parsed?.value).toBe('no')
     expect(parsed && 'context' in parsed).toBe(false)
+  })
+
+  it('reads where the answer came from and the note a call recorded', () => {
+    const parsed = parseDecisionCallback(JSON.stringify({ correlationId: 'c_1', answer: 'no', answeredVia: 'voice_call', note: 'only after Friday' }))
+    expect(parsed?.answeredVia).toBe('voice_call')
+    expect(parsed?.note).toBe('only after Friday')
+  })
+
+  it('drops an answer source it does not know', () => {
+    const parsed = parseDecisionCallback(JSON.stringify({ correlationId: 'c_1', answer: 'no', answeredVia: 'carrier_pigeon' }))
+    expect(parsed && 'answeredVia' in parsed).toBe(false)
   })
 
   it('returns null for a non-callback or malformed body', () => {

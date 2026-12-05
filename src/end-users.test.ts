@@ -22,3 +22,12 @@ it('surfaces a refused erasure as a PusharyApiError with its status', async () =
   await expect(failure).rejects.toBeInstanceOf(PusharyApiError)
   await expect(failure).rejects.toMatchObject({ status: 503 })
 })
+
+it('reads the call status of one end user with a GET to their escaped id, never a number', async () => {
+  const status = { callsOn: true, numberConfirmed: true, country: 'DE' }
+  const fetch = vi.fn(async () => Response.json(status))
+  vi.stubGlobal('fetch', fetch)
+  const result = await createPusharyServer({ apiKey: 'pk_test.secret' }).endUsers.callStatus('team/42 a')
+  expect(fetch).toHaveBeenCalledWith('https://pushary.com/api/v1/server/end-users/team%2F42%20a/calls', expect.objectContaining({ method: 'GET' }))
+  expect(result).toEqual(status)
+})

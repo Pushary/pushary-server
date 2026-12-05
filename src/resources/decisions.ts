@@ -106,6 +106,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
         // Read only by a key issued on your workspace's sandbox site, where the
         // simulator answers instead of a person. Ignored in production.
         sandboxOutcome: data.sandboxOutcome,
+        escalate: data.escalate,
         idempotencyKey,
         wait: false,
       }, { signal: controller.signal })

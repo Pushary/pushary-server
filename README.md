@@ -218,6 +218,25 @@ const { webhookSecret } = await pushary.decisions.getWebhookSecret()
 const ok = verifyTimestampedWebhookSignature(rawBody, req.header(TIMESTAMPED_SIGNATURE_HEADER), webhookSecret)
 ```
 
+### Ring the end user when nobody answers
+
+Since 2.11.0. If you turned on phone calls in **Calls**, an unanswered decision can ring the end user, once they turned calls on in the Pushary app and confirmed their number. Without `escalate`, the default from your Calls settings applies. `escalate: { call: false }` never calls. `escalate: { call: { afterSeconds } }` rings that many seconds after the decision opens (60 to 3,600). Only a full-access key can ask for a call: a bound or agent key may send only `call: false`, and without `escalate` it never calls.
+
+```typescript
+const decision = await pushary.decisions.create({
+  externalId: 'user-123',
+  question: 'Refund 240 EUR to order 1182?',
+  escalate: { call: { afterSeconds: 120 } },
+  idempotencyKey: 'refund-1182',
+})
+// decision.phoneCall: { status: 'planned' | 'waiting_for_calling_hours', ringsAt }
+// or decision.phoneCallNotPlanned: { reason }, for example 'calls_off', 'no_confirmed_number' or 'expires_before_call'
+
+const { callsOn, numberConfirmed, country } = await pushary.endUsers.callStatus('user-123')
+```
+
+`escalate` is part of the idempotency key's payload: a retry with a different `escalate` is refused with 409. An answer given on a call has `answeredVia: 'voice_call'` on `get()` and in the callback. When the end user says yes with a condition, the decision is recorded as a deny and `note` carries their words. `callStatus` never returns the number, and throws a 404 `PusharyApiError` for an end user who never connected.
+
 ### Confirm the device before it gets decisions
 
 A connect link can be forwarded, and the first device to open it is connected. To check who connected before any decision reaches them, ask for confirmation:
@@ -308,7 +327,8 @@ app.post('/webhooks/pushary', async (req, res) => {
   const callback = parseDecisionCallback(rawBody)
   if (!callback) return res.sendStatus(400)
 
-  // A callback carries { correlationId, answer, value, answeredAt }. It has no
+  // A callback carries { correlationId, answer, value, answeredAt }, and since
+  // 2.11.0 answeredVia and note when the server sends them. It has no
   // `status` field, so it is not an isApproved() argument. Reaching this point
   // already means the decision was answered, so judge the value directly, or
   // re-read the decision if you want isApproved to do it for you.

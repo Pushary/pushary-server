@@ -385,6 +385,59 @@ export interface DecisionReach {
  */
 export type SandboxOutcome = 'approve' | 'deny' | 'no_answer'
 
+/**
+ * Whether an unanswered decision may ring the end user. Leave it out to apply the
+ * default from your Calls settings. `call: false` never calls. `afterSeconds`
+ * (60 to 3,600) rings that long after the decision opens, if it is still waiting.
+ * Only a full-access key can ask for a call; a bound or agent key may send only
+ * `call: false`, and without `escalate` it never calls.
+ */
+export interface DecisionEscalate {
+  readonly call?: false | { readonly afterSeconds: number }
+}
+
+export type PhoneCallStatus = 'planned' | 'waiting_for_calling_hours'
+
+export type PhoneCallNotPlannedReason =
+  | 'calls_off'
+  | 'partner_trial'
+  | 'brand_unverified'
+  | 'no_end_user'
+  | 'sandbox'
+  | 'not_requested'
+  | 'no_confirmed_number'
+  | 'outside_calling_hours'
+  | 'daily_call_limit_reached'
+  | 'spend_cap_reached'
+  | 'price_unavailable'
+  | 'expires_before_call'
+  | 'question_not_callable'
+  | 'lookup_failed'
+
+export interface PlannedPhoneCall {
+  readonly status: PhoneCallStatus
+  /** When the call rings if the decision is still waiting. ISO 8601. */
+  readonly ringsAt: string
+}
+
+export interface PhoneCallNotPlanned {
+  readonly reason: PhoneCallNotPlannedReason
+}
+
+/** Where an answer came from. `voice_call` is an answer given on a phone call. */
+export type DecisionAnswerSource =
+  | 'dashboard'
+  | 'mobile_app'
+  | 'mobile_background'
+  | 'decide_page'
+  | 'live_page'
+  | 'answer_link'
+  | 'inbox'
+  | 'slack'
+  | 'mac_app'
+  | 'voice_call'
+  | 'sandbox'
+
 export interface CreateDecision extends DecisionSubject {
   readonly question: string
   readonly type?: DecisionType
@@ -410,6 +463,7 @@ export interface CreateDecision extends DecisionSubject {
   // on the hosted decision page).
   readonly requireReachable?: boolean
   readonly sandboxOutcome?: SandboxOutcome
+  readonly escalate?: DecisionEscalate
 }
 
 
@@ -574,6 +628,10 @@ export interface DecisionResult extends DecisionReachability {
   readonly hint?: string
   /** Present on `stopped`: end the turn. */
   readonly handoffAction?: 'stop'
+  /** Present when an unanswered decision will ring the end user. */
+  readonly phoneCall?: PlannedPhoneCall
+  /** Present when it will not, with the reason. */
+  readonly phoneCallNotPlanned?: PhoneCallNotPlanned
 }
 
 export interface Decision {
@@ -590,6 +648,10 @@ export interface Decision {
   readonly createdAt: string
   readonly answeredAt: string | null
   readonly expiresAt: string | null
+  /** Where the answer came from, once answered. Absent from servers before 2.11.0. */
+  readonly answeredVia?: DecisionAnswerSource | null
+  /** The end user's words, when a deny was recorded from a condition they set on a call. */
+  readonly note?: string | null
   /** Can be present on a `get` with `wait` that returns `cancelled` because the agent was stopped: end the turn. */
   readonly handoffAction?: 'stop'
   readonly hint?: string
@@ -653,6 +715,8 @@ export interface DecisionCallback {
   readonly value: string
   readonly answeredAt: string
   readonly context?: string
+  readonly answeredVia?: DecisionAnswerSource
+  readonly note?: string
 }
 
 export type EnrollmentChannel = 'phone' | 'mac' | (string & {})
@@ -737,6 +801,7 @@ export interface AskDecision extends DecisionSubject {
   readonly sandboxOutcome?: SandboxOutcome
   readonly presentation?: ActionPresentation
   readonly approvalUrl?: boolean
+  readonly escalate?: DecisionEscalate
   // Total create-and-poll budget before returning (default 55_000ms,
   // serverless-safe). The decision itself stays answerable for its full TTL, so
   // an {answered:false} return can still be resolved later via get() or a webhook.
@@ -803,6 +868,14 @@ export interface EndUserErasureCounts {
   readonly toolActions: number
   readonly analyticsEvents: number
   readonly boundKeys: number
+}
+
+export interface EndUserCallStatus {
+  /** True when an unanswered decision can ring this end user: your calls are on, you allow them, and they turned calls on with a confirmed number. */
+  readonly callsOn: boolean
+  readonly numberConfirmed: boolean
+  /** ISO 3166 country of the saved number. The number itself is never returned. */
+  readonly country: string | null
 }
 
 export interface EndUserErasureResult {
