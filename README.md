@@ -461,8 +461,9 @@ in [`examples/protected-action.ts`](./examples/protected-action.ts).
 
 
 Also exported: `describeAnswer` (turn an outcome into an instruction the model cannot
-misread), `resolvePusharyCallback` (verify and parse a webhook in one call),
-`idempotencyKeyFor`, and `isAffirmative`.
+misread), `resolvePusharyCallback` (parse a webhook in one call; it also accepts
+the body-only signature, so run `verifyTimestampedWebhookSignature` on the
+`Pushary-Signature` header first), `idempotencyKeyFor`, and `isAffirmative`.
 
 Python has the same surface as `pushary.adapters`:
 
