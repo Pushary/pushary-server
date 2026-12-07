@@ -437,6 +437,7 @@ export type DecisionAnswerSource =
   | 'mac_app'
   | 'voice_call'
   | 'sandbox'
+  | 'telegram'
 
 export interface CreateDecision extends DecisionSubject {
   readonly question: string

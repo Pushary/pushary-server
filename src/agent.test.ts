@@ -295,6 +295,11 @@ describe('parseDecisionCallback (§8.3)', () => {
     expect(parsed?.note).toBe('only after Friday')
   })
 
+  it('reads an answer given in Telegram', () => {
+    const parsed = parseDecisionCallback(JSON.stringify({ correlationId: 'c_1', answer: 'yes', answeredVia: 'telegram' }))
+    expect(parsed?.answeredVia).toBe('telegram')
+  })
+
   it('drops an answer source it does not know', () => {
     const parsed = parseDecisionCallback(JSON.stringify({ correlationId: 'c_1', answer: 'no', answeredVia: 'carrier_pigeon' }))
     expect(parsed && 'answeredVia' in parsed).toBe(false)

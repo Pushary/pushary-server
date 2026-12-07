@@ -105,7 +105,7 @@ export const verifyTimestampedWebhookSignature = (
 // signature FIRST — this does no verification. Read `answer` (canonical) keyed by
 // `correlationId`; `context` echoes what you passed at create time.
 const DECISION_ANSWER_SOURCES: readonly DecisionAnswerSource[] = [
-  'dashboard', 'mobile_app', 'mobile_background', 'decide_page', 'live_page', 'answer_link', 'inbox', 'slack', 'mac_app', 'voice_call', 'sandbox',
+  'dashboard', 'mobile_app', 'mobile_background', 'decide_page', 'live_page', 'answer_link', 'inbox', 'slack', 'mac_app', 'voice_call', 'sandbox', 'telegram',
 ]
 
 const isDecisionAnswerSource = (value: unknown): value is DecisionAnswerSource =>
