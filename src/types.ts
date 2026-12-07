@@ -438,6 +438,7 @@ export type DecisionAnswerSource =
   | 'voice_call'
   | 'sandbox'
   | 'telegram'
+  | 'teams'
 
 export interface CreateDecision extends DecisionSubject {
   readonly question: string
