@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
-import type { DecisionAnswerSource, DecisionCallback, DecisionType, EnrollmentEvent } from './types'
+import type { ConnectionEvent, DecisionAnswerSource, DecisionCallback, DecisionType, EnrollmentEvent } from './types'
 
 // The header carrying the HMAC-SHA256 signature of the raw callback body. It
 // carries no timestamp, so a captured callback can be replayed: prefer
@@ -139,6 +139,7 @@ export const parseDecisionCallback = (rawBody: string): DecisionCallback | null 
 }
 
 const ENROLLMENT_DISCONNECTED = 'enrollment.disconnected'
+const ENROLLMENT_CONNECTED = 'enrollment.connected'
 
 const jsonObjectOf = (rawBody: string): object | null => {
   try {
@@ -154,13 +155,32 @@ const textField = (body: object, field: string): string | null => {
   return typeof value === 'string' && value !== '' ? value : null
 }
 
-export const parseEnrollmentEvent = (rawBody: string): EnrollmentEvent | null => {
-  const body = jsonObjectOf(rawBody)
-  if (!body || textField(body, 'event') !== ENROLLMENT_DISCONNECTED) return null
+interface ConnectionEventFields {
+  readonly eventId: string
+  readonly externalId: string
+  readonly channel: string
+  readonly occurredAt: string
+}
+
+const connectionEventFieldsOf = (body: object): ConnectionEventFields | null => {
   const eventId = textField(body, 'eventId')
   const externalId = textField(body, 'externalId')
   const channel = textField(body, 'channel')
   const occurredAt = textField(body, 'occurredAt')
   if (!eventId || !externalId || !channel || !occurredAt) return null
-  return { event: ENROLLMENT_DISCONNECTED, eventId, externalId, channel, occurredAt }
+  return { eventId, externalId, channel, occurredAt }
+}
+
+export const parseEnrollmentEvent = (rawBody: string): EnrollmentEvent | null => {
+  const body = jsonObjectOf(rawBody)
+  if (!body || textField(body, 'event') !== ENROLLMENT_DISCONNECTED) return null
+  const fields = connectionEventFieldsOf(body)
+  return fields ? { event: ENROLLMENT_DISCONNECTED, ...fields } : null
+}
+
+export const parseConnectionEvent = (rawBody: string): ConnectionEvent | null => {
+  const body = jsonObjectOf(rawBody)
+  if (!body || textField(body, 'event') !== ENROLLMENT_CONNECTED) return parseEnrollmentEvent(rawBody)
+  const fields = connectionEventFieldsOf(body)
+  return fields ? { event: ENROLLMENT_CONNECTED, ...fields } : null
 }

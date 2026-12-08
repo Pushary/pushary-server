@@ -363,6 +363,14 @@ app.post('/webhooks/pushary-events', async (req, res) => {
 })
 ```
 
+To also learn when an end user's phone or Mac connects, turn on **Also send connect events** under the URL, then use `parseConnectionEvent(rawBody)` (2.13.0 or later). It returns both kinds, with `event` set to `enrollment.connected` or `enrollment.disconnected`. `parseEnrollmentEvent` keeps returning only disconnects.
+
+```typescript
+const event = parseConnectionEvent(rawBody)
+if (event?.event === 'enrollment.connected') await markReachable(event.externalId, event.channel)
+if (event?.event === 'enrollment.disconnected') await markUnreachable(event.externalId, event.channel)
+```
+
 ### Erase an end user
 
 When one of your customers asks you to delete their data, erase them from your server with your full-access key. Requires the Partner plan.

@@ -5,6 +5,7 @@ import {
   isApproved,
   parseDecisionCallback,
   parseEnrollmentEvent,
+  parseConnectionEvent,
   SIGNATURE_HEADER,
 } from './index'
 
@@ -353,6 +354,31 @@ describe('deterministicKey', () => {
     expect(deterministicKey(['a', 'b'])).toBe(deterministicKey(['a', 'b']))
     expect(deterministicKey(['a', 'b'])).not.toBe(deterministicKey(['a', 'c']))
     expect(deterministicKey(['a', 'b'])).toMatch(/^[0-9a-f]{40}$/)
+  })
+})
+
+describe('parseConnectionEvent', () => {
+  const connected = {
+    event: 'enrollment.connected',
+    eventId: 'evt_2',
+    externalId: 'customer_7',
+    channel: 'mac',
+    occurredAt: '2026-12-08T10:00:00.000Z',
+  } as const
+
+  it('parses a connect and a disconnect, and says which', () => {
+    expect(parseConnectionEvent(JSON.stringify({ ...connected, later: true }))).toEqual(connected)
+    const disconnected = { ...connected, event: 'enrollment.disconnected' } as const
+    expect(parseConnectionEvent(JSON.stringify(disconnected))).toEqual(disconnected)
+  })
+
+  it('returns null for an unknown event, a missing field or a decision callback', () => {
+    expect(parseConnectionEvent(JSON.stringify({ ...connected, event: 'enrollment.paused' }))).toBeNull()
+    for (const field of Object.keys(connected)) {
+      expect(parseConnectionEvent(JSON.stringify({ ...connected, [field]: undefined }))).toBeNull()
+    }
+    expect(parseConnectionEvent(JSON.stringify({ correlationId: 'c_1', answer: 'yes', value: 'yes', answeredAt: connected.occurredAt }))).toBeNull()
+    for (const body of ['not json', 'null', '[1]']) expect(parseConnectionEvent(body)).toBeNull()
   })
 })
 

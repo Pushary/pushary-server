@@ -732,6 +732,16 @@ export interface EnrollmentEvent {
   readonly occurredAt: string
 }
 
+export interface EnrollmentConnectedEvent {
+  readonly event: 'enrollment.connected'
+  readonly eventId: string
+  readonly externalId: string
+  readonly channel: EnrollmentChannel
+  readonly occurredAt: string
+}
+
+export type ConnectionEvent = EnrollmentConnectedEvent | EnrollmentEvent
+
 // Returned by enroll(): a single-use, short-lived link to show one of your
 // end-users so they can turn on phone approvals in one tap. Cache the resulting
 // enrollment (phone <-> externalId), NOT this link — it is single-use and expires.
