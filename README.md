@@ -371,6 +371,17 @@ if (event?.event === 'enrollment.connected') await markReachable(event.externalI
 if (event?.event === 'enrollment.disconnected') await markUnreachable(event.externalId, event.channel)
 ```
 
+### Send an end user a message
+
+Send one of your end users a plain message, with no question attached, on their phone or Mac. Requires the Partner plan and a live full-access key. Bound keys cannot send messages.
+
+```typescript
+const sent = await pushary.endUsers.message('user-123', { title: 'Refund sent', body: 'Your refund of 40 EUR went out today.' }, { idempotencyKey: 'refund-8812' })
+// { messageId, externalId, createdAt, idempotent, pushedDevices, metered }
+```
+
+The title can be up to 120 characters and the body up to 1,000. Each end user receives at most 20 messages an hour. Each message counts as one decision request. A retry with the same `idempotencyKey` and content returns the first message with `idempotent: true` and is not counted again. It is pushed again only if no device received the first push (`pushedDevices: 0`). The message stays in the end user's inbox until your plan's retention ends.
+
 ### Erase an end user
 
 When one of your customers asks you to delete their data, erase them from your server with your full-access key. Requires the Partner plan.

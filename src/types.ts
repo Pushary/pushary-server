@@ -891,6 +891,29 @@ export interface EndUserCallStatus {
   readonly country: string | null
 }
 
+export interface EndUserMessageInput {
+  /** At most 120 characters. */
+  readonly title: string
+  /** At most 1,000 characters. */
+  readonly body: string
+}
+
+export interface EndUserMessageOptions {
+  /** Sent as the Idempotency-Key header, 1 to 512 characters. A replay with the same key and content returns the stored message and is not counted again. */
+  readonly idempotencyKey?: string
+}
+
+export interface EndUserMessageResult {
+  readonly messageId: string
+  readonly externalId: string
+  readonly createdAt: string
+  /** True when the Idempotency-Key matched a message already accepted: it was not counted again, and it was pushed again only if no device received the first push. */
+  readonly idempotent: boolean
+  readonly pushedDevices: number
+  /** True when the message counted as one decision request on a Partner tier. */
+  readonly metered: boolean
+}
+
 export interface EndUserErasureResult {
   readonly erased: true
   readonly erasureId: string
@@ -904,7 +927,7 @@ export type RequestFn = <T>(
   method: string,
   path: string,
   body?: unknown,
-  options?: { readonly signal?: AbortSignal },
+  options?: { readonly signal?: AbortSignal; readonly headers?: Readonly<Record<string, string>> },
 ) => Promise<T>
 
 export interface DecisionRequestOptions {

@@ -45,7 +45,7 @@ const handleResponse = async <T>(response: Response): Promise<T> => {
 }
 
 export const createRequest = (ctx: RequestContext): RequestFn =>
-  async <T>(method: string, path: string, body?: unknown, options?: { readonly signal?: AbortSignal }): Promise<T> => {
+  async <T>(method: string, path: string, body?: unknown, options?: { readonly signal?: AbortSignal; readonly headers?: Readonly<Record<string, string>> }): Promise<T> => {
     const isGet = method === 'GET'
     const url = isGet && body 
       ? buildUrl(ctx.baseUrl, path, body as Record<string, unknown>)
@@ -60,7 +60,7 @@ export const createRequest = (ctx: RequestContext): RequestFn =>
       const response = await fetch(url, {
         method,
         signal: controller.signal,
-        headers: ctx.headers,
+        headers: options?.headers ? { ...ctx.headers, ...options.headers } : ctx.headers,
         body: !isGet && body ? JSON.stringify(body) : undefined,
       })
       const result = await handleResponse<T>(response)

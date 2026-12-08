@@ -1,4 +1,4 @@
-import type { RequestFn, EndUserCallStatus, EndUserErasureResult } from '../types'
+import type { RequestFn, EndUserCallStatus, EndUserErasureResult, EndUserMessageInput, EndUserMessageOptions, EndUserMessageResult } from '../types'
 
 export interface EndUsersResource {
   // Removes the end user's phones, Macs and browser subscriptions, cancels their
@@ -11,7 +11,11 @@ export interface EndUsersResource {
   // confirmed, and its country. Never returns the number. A bound key reads only
   // its own end user.
   readonly callStatus: (externalId: string) => Promise<EndUserCallStatus>
+  readonly message: (externalId: string, message: EndUserMessageInput, options?: EndUserMessageOptions) => Promise<EndUserMessageResult>
 }
+
+const idempotencyHeaders = (options?: EndUserMessageOptions): { readonly headers?: Readonly<Record<string, string>> } =>
+  options?.idempotencyKey === undefined ? {} : { headers: { 'Idempotency-Key': options.idempotencyKey } }
 
 export const createEndUsersResource = (request: RequestFn): EndUsersResource =>
   Object.freeze({
@@ -19,4 +23,6 @@ export const createEndUsersResource = (request: RequestFn): EndUsersResource =>
       request<EndUserErasureResult>('DELETE', `/end-users/${encodeURIComponent(externalId)}`),
     callStatus: (externalId: string) =>
       request<EndUserCallStatus>('GET', `/end-users/${encodeURIComponent(externalId)}/calls`),
+    message: (externalId: string, message: EndUserMessageInput, options?: EndUserMessageOptions) =>
+      request<EndUserMessageResult>('POST', `/end-users/${encodeURIComponent(externalId)}/messages`, { title: message.title, body: message.body }, idempotencyHeaders(options)),
   })
