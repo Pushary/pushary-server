@@ -6,7 +6,7 @@ import type {
   EndUserDeviceList,
   ConfirmDeviceResult,
   AuthorizationEvaluation,
-  AuthorizationQuery,
+  AuthorizationEvaluationQuery,
   DecisionReach,
   AuthorizeRequest,
   AuthorizeResult,
@@ -25,6 +25,7 @@ import { createDecisionsResource, type DecisionsResource } from './resources/dec
 import { createKeysResource, type KeysResource } from './resources/keys'
 import { createEndUsersResource, type EndUsersResource } from './resources/end-users'
 import { createRemindersResource, type RemindersResource } from './resources/reminders'
+import { createAuthorizationRulesResource, type AuthorizationRulesResource } from './resources/authorization-rules'
 import { createAuthorize, createEvaluateAuthorization } from './authorize'
 import { createConsumeAuthorization, createRecordExecution } from './permits'
 
@@ -43,6 +44,7 @@ export interface PusharyServer {
   // Erase everything Pushary holds about one of your end users. Requires the
   // Partner plan and a full-access key.
   readonly endUsers: EndUsersResource
+  readonly authorizationRules: AuthorizationRulesResource
   // Ask policy whether one action may proceed, and a person only if policy
   // defers. allow and deny come back without anyone being paged. Requires the
   // Partner plan.
@@ -50,7 +52,7 @@ export interface PusharyServer {
   // The verdict alone, with no decision opened and nobody paged. For a caller
   // that owns its own escalation and needs to tell "policy deferred" apart from
   // "the ask failed", which `authorize` folds together. Requires the Partner plan.
-  readonly evaluateAuthorization: (input: AuthorizationQuery) => Promise<AuthorizationEvaluation>
+  readonly evaluateAuthorization: (input: AuthorizationEvaluationQuery) => Promise<AuthorizationEvaluation>
   // Spend one settled authorization, at most once. Re-state the action you are
   // about to run: the server refuses unless it is the action that was approved.
   // Requires the Partner plan.
@@ -111,6 +113,7 @@ export const createPusharyServer = (config: PusharyConfig): PusharyServer => {
     decisions,
     keys: createKeysResource(request),
     endUsers: createEndUsersResource(request),
+    authorizationRules: createAuthorizationRulesResource(request),
     reminders: createRemindersResource(request),
     authorize: createAuthorize(request, decisions),
     evaluateAuthorization: createEvaluateAuthorization(request),

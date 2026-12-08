@@ -55,6 +55,7 @@ export type {
   SandboxOutcome,
   AuthorizationVerdict,
   AuthorizationQuery,
+  AuthorizationEvaluationQuery,
   AuthorizeRequest,
   AuthorizeResult,
   AuthorizationEvaluation,
@@ -93,6 +94,14 @@ export type {
   BoundKeyResult,
   BoundKeySummary,
   RevokeKeyResult,
+  AuthorizationRule,
+  AuthorizationRuleEffect,
+  AuthorizationCondition,
+  AuthorizationConditionOperator,
+  AuthorizationConditionValue,
+  CreateAuthorizationRule,
+  UpdateAuthorizationRule,
+  DeleteAuthorizationRuleResult,
 } from './types'
 
 export type { SubscribersResource } from './resources/subscribers'
@@ -103,6 +112,7 @@ export type { FlowsResource } from './resources/flows'
 export type { DecisionsResource } from './resources/decisions'
 export type { KeysResource } from './resources/keys'
 export type { EndUsersResource } from './resources/end-users'
+export type { AuthorizationRulesResource } from './resources/authorization-rules'
 export type { RemindersResource, ScheduleReminder, Reminder, ReminderResult } from './resources/reminders'
 
 export {

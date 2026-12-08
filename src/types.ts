@@ -490,6 +490,11 @@ export interface AuthorizationQuery extends DecisionSubject {
   readonly agentName?: string
 }
 
+export interface AuthorizationEvaluationQuery extends AuthorizationQuery {
+  /** Evaluate only. Nothing is recorded and authorizationId is null. A bound key gets 403. */
+  readonly dryRun?: boolean
+}
+
 export interface AuthorizeRequest extends AuthorizationQuery {
   /** Forwarded to the ask, and used only when policy defers to a person. */
   readonly timeoutMs?: number
@@ -522,6 +527,63 @@ export interface AuthorizationEvaluation {
   /** Present when the agent was stopped. A caller that sends `requires_human` to its own approver must stop instead when `stopped` is true. */
   readonly stopped?: true
   readonly handoffAction?: 'stop'
+  /** True when the request was a dry run. */
+  readonly dryRun?: true
+}
+
+export type AuthorizationRuleEffect = 'allow' | 'deny' | 'require_approval'
+
+export type AuthorizationConditionOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'not_in'
+
+export type AuthorizationConditionValue = string | number | boolean
+
+export interface AuthorizationCondition {
+  readonly parameter: string
+  readonly operator: AuthorizationConditionOperator
+  /** A list for in and not_in, one value otherwise. A list holds values of one type. Numbers only for gt, gte, lt and lte. */
+  readonly value: AuthorizationConditionValue | readonly AuthorizationConditionValue[]
+}
+
+export interface CreateAuthorizationRule {
+  /** A bare action name, such as refund.create. No wildcard. */
+  readonly toolPattern: string
+  readonly effect: AuthorizationRuleEffect
+  /** All must match. At most 8. Use [] for a rule on the action alone. */
+  readonly conditions: readonly AuthorizationCondition[]
+  /** Up to 200 characters. */
+  readonly description?: string
+}
+
+export type UpdateAuthorizationRule =
+  | {
+      readonly toolPattern: string
+      readonly effect: AuthorizationRuleEffect
+      readonly conditions: readonly AuthorizationCondition[]
+      readonly description?: string | null
+      readonly enabled?: boolean
+    }
+  | {
+      readonly toolPattern?: never
+      readonly effect?: never
+      readonly conditions?: never
+      readonly description?: string | null
+      readonly enabled?: boolean
+    }
+
+export interface AuthorizationRule {
+  readonly id: string
+  readonly toolPattern: string
+  readonly effect: AuthorizationRuleEffect
+  readonly conditions: readonly AuthorizationCondition[]
+  readonly description: string | null
+  readonly enabled: boolean
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface DeleteAuthorizationRuleResult {
+  readonly deleted: true
+  readonly id: string
 }
 
 // ---------------------------------------------------------------------------

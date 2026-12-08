@@ -393,6 +393,31 @@ const erasure = await pushary.endUsers.erase('user-123')
 
 This removes their phones, Macs and browser subscriptions, deletes their decision and notification history, and refuses connect links you already sent them. Decisions still waiting are cancelled first, so a waiting agent gets a cancellation, never an approval. A second call returns the same shape with zero counts. Pushary keeps a record that the erasure happened (when, which key, the counts), with no question text or answers in it and only a one-way hash of the id.
 
+### Rules for your end users' actions
+
+Rules let policy answer `authorize()` without asking a person. Use your full-access key. Requires the Partner plan. Since 2.15.0.
+
+```typescript
+const rule = await pushary.authorizationRules.create({
+  toolPattern: 'refund.create',
+  effect: 'allow',
+  conditions: [{ parameter: 'amount', operator: 'lt', value: 50 }],
+})
+
+await pushary.authorizationRules.list()
+await pushary.authorizationRules.update(rule.id, { enabled: false })
+await pushary.authorizationRules.delete(rule.id)
+
+const check = await pushary.evaluateAuthorization({
+  toolName: 'refund.create',
+  parameters: { amount: 20 },
+  dryRun: true,
+})
+// { verdict: 'allow', policy: 'refund.create', authorizationId: null, dryRun: true }
+```
+
+A dry run records nothing. See [Rules for your end users' actions](https://pushary.com/docs/agents/rules).
+
 ## Writing a framework adapter: `@pushary/server/adapters`
 
 Customers answer in the native Pushary app. Confirm, select, and input questions keep their existing meanings; a choice or typed answer is data, not permission to execute a protected tool. Enroll the customer from trusted application identity before asking. Legacy web links remain an optional delivery path.

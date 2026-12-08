@@ -1,5 +1,6 @@
 import type {
   AuthorizationEvaluation,
+  AuthorizationEvaluationQuery,
   AuthorizationQuery,
   AuthorizeRequest,
   AskResult,
@@ -31,6 +32,16 @@ export const authorizationSubject = (input: DecisionSubject): DecisionSubject =>
   parameters: input.parameters,
 })
 
+const authorizationQueryBody = (input: AuthorizationQuery) => ({
+  ...authorizationSubject(input),
+  externalId: input.externalId,
+  question: input.question,
+  agentName: input.agentName,
+})
+
+const evaluationBody = (input: AuthorizationEvaluationQuery) =>
+  input.dryRun === true ? { ...authorizationQueryBody(input), dryRun: true } : authorizationQueryBody(input)
+
 /**
  * The raw boundary: what the site's policy says about one action, with nobody
  * paged and no decision opened.
@@ -43,13 +54,13 @@ export const authorizationSubject = (input: DecisionSubject): DecisionSubject =>
  */
 export const createEvaluateAuthorization =
   (request: RequestFn) =>
+  (input: AuthorizationEvaluationQuery): Promise<AuthorizationEvaluation> =>
+    request<AuthorizationEvaluation>('POST', '/authorize', evaluationBody(input))
+
+const createRecordedEvaluation =
+  (request: RequestFn) =>
   (input: AuthorizationQuery): Promise<AuthorizationEvaluation> =>
-    request<AuthorizationEvaluation>('POST', '/authorize', {
-      ...authorizationSubject(input),
-      externalId: input.externalId,
-      question: input.question,
-      agentName: input.agentName,
-    })
+    request<AuthorizationEvaluation>('POST', '/authorize', authorizationQueryBody(input))
 
 /**
  * Ask policy first, and a person only if policy defers.
@@ -64,7 +75,7 @@ export const createEvaluateAuthorization =
  * approved: false, and the reason says which it was.
  */
 export const createAuthorize = (request: RequestFn, decisions: DecisionsResource) => {
-  const evaluate = createEvaluateAuthorization(request)
+  const evaluate = createRecordedEvaluation(request)
 
   return async (input: AuthorizeRequest): Promise<AuthorizeResult> => {
     const subject = authorizationSubject(input)
