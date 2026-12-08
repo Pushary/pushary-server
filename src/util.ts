@@ -48,6 +48,8 @@ const AFFIRMATIVE: ReadonlySet<string> = new Set([
   'true',
 ])
 
+const DEFERRED_TO_THE_COMPUTER = 'defer'
+
 // Fail-closed approval check. A `confirm` decision is approved ONLY on an
 // affirmative answer; `select`/`input` decisions are "approved" once answered.
 // Anything not answered — pending, expired, cancelled, or stopped — is NOT approved.
@@ -56,7 +58,8 @@ export const isApproved = (decision: {
   readonly type?: DecisionType
   readonly value: string | null
 }): boolean => {
-  if (decision.status !== 'answered') return false
-  if (decision.type && decision.type !== 'confirm') return true
-  return decision.value != null && AFFIRMATIVE.has(decision.value.trim().toLowerCase())
+  if (decision.status !== 'answered' || decision.value == null) return false
+  const value = decision.value.trim().toLowerCase()
+  if (decision.type && decision.type !== 'confirm') return value !== '' && value !== DEFERRED_TO_THE_COMPUTER
+  return AFFIRMATIVE.has(value)
 }

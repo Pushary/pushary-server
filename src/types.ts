@@ -716,6 +716,7 @@ export interface DecisionCallback {
   readonly answer: string
   readonly value: string
   readonly answeredAt: string
+  readonly type?: DecisionType
   readonly context?: string
   readonly answeredVia?: DecisionAnswerSource
   readonly note?: string

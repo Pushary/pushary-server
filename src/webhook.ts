@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
-import type { DecisionAnswerSource, DecisionCallback, EnrollmentEvent } from './types'
+import type { DecisionAnswerSource, DecisionCallback, DecisionType, EnrollmentEvent } from './types'
 
 // The header carrying the HMAC-SHA256 signature of the raw callback body. It
 // carries no timestamp, so a captured callback can be replayed: prefer
@@ -108,6 +108,11 @@ const DECISION_ANSWER_SOURCES: readonly DecisionAnswerSource[] = [
   'dashboard', 'mobile_app', 'mobile_background', 'decide_page', 'live_page', 'answer_link', 'inbox', 'slack', 'mac_app', 'voice_call', 'sandbox', 'telegram', 'teams',
 ]
 
+const DECISION_TYPES: readonly DecisionType[] = ['confirm', 'select', 'input']
+
+const isDecisionType = (value: unknown): value is DecisionType =>
+  typeof value === 'string' && (DECISION_TYPES as readonly string[]).includes(value)
+
 const isDecisionAnswerSource = (value: unknown): value is DecisionAnswerSource =>
   typeof value === 'string' && (DECISION_ANSWER_SOURCES as readonly string[]).includes(value)
 
@@ -126,6 +131,7 @@ export const parseDecisionCallback = (rawBody: string): DecisionCallback | null 
     answer: p.answer,
     value: typeof p.value === 'string' ? p.value : p.answer,
     answeredAt: typeof p.answeredAt === 'string' ? p.answeredAt : '',
+    ...(isDecisionType(p.type) ? { type: p.type } : {}),
     ...(typeof p.context === 'string' ? { context: p.context } : {}),
     ...(isDecisionAnswerSource(p.answeredVia) ? { answeredVia: p.answeredVia } : {}),
     ...(typeof p.note === 'string' ? { note: p.note } : {}),

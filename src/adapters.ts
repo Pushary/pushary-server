@@ -69,6 +69,7 @@ export interface PusharyCallback {
   readonly answer: string
   readonly value: string
   readonly approved: boolean
+  readonly type?: DecisionType
   readonly context?: string
   readonly answeredAt: string
 }
@@ -128,7 +129,8 @@ const callbackFromBody = (rawBody: string): PusharyCallback | null => {
     correlationId: callback.correlationId,
     answer: callback.answer,
     value: callback.value,
-    approved: isAffirmative(callback.answer),
+    approved: isApproved({ status: 'answered', type: callback.type, value: callback.answer }),
+    ...(callback.type ? { type: callback.type } : {}),
     context: callback.context,
     answeredAt: callback.answeredAt,
   }

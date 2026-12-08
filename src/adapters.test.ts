@@ -740,6 +740,30 @@ describe('resolvePusharyCallback', () => {
   it('rejects a forged signature', () => {
     expect(resolvePusharyCallback(body, 'deadbeef', SECRET)).toBeNull()
   })
+
+  it('reports an answered select as approved even when the picked option reads like a no', () => {
+    const selected = JSON.stringify({ correlationId: 'd2', answer: 'No refund', answeredAt: '', type: 'select' })
+    expect(resolvePusharyCallback(selected, sign(selected), SECRET)).toMatchObject({ type: 'select', approved: true })
+  })
+
+  it('reports answered input text as approved', () => {
+    const typed = JSON.stringify({ correlationId: 'd3', answer: 'ship it friday', answeredAt: '', type: 'input' })
+    expect(resolvePusharyCallback(typed, sign(typed), SECRET)).toMatchObject({ type: 'input', approved: true })
+  })
+
+  it('keeps the yes or no rule for a confirm and for a callback with no type', () => {
+    const declined = JSON.stringify({ correlationId: 'd4', answer: 'no', answeredAt: '', type: 'confirm' })
+    const untyped = JSON.stringify({ correlationId: 'd5', answer: 'maybe', answeredAt: '' })
+    expect(resolvePusharyCallback(declined, sign(declined), SECRET)).toMatchObject({ approved: false })
+    expect(resolvePusharyCallback(untyped, sign(untyped), SECRET)).toMatchObject({ approved: false })
+  })
+
+  it('ignores a type it does not know and falls back to the yes or no rule', () => {
+    const unknown = JSON.stringify({ correlationId: 'd6', answer: 'anything', answeredAt: '', type: 'Select' })
+    const resolved = resolvePusharyCallback(unknown, sign(unknown), SECRET)
+    expect(resolved).toMatchObject({ approved: false })
+    expect(resolved).not.toHaveProperty('type')
+  })
 })
 
 describe('resolveTimestampedPusharyCallback', () => {

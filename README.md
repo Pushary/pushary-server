@@ -76,9 +76,11 @@ if (approved) await issueRefund()
 
 That is the whole integration: connect a user's phone once, then ask them whenever
 your agent needs a yes. `ask()` creates a fresh decision per call and waits until the
-person answers or the deadline passes (55 seconds by default). `approved` is true only
-when the person said yes, so a declined, expired or unanswered decision blocks the
-action. For longer waits, see [Decisions (lower-level)](#decisions-lower-level).
+person answers or the deadline passes (55 seconds by default). For a yes/no question,
+`approved` is true only when the person said yes, so a declined, expired or unanswered
+decision blocks the action. For a `select` or `input` question, `approved` means the
+person answered, so read `value` before you act. Callbacks follow the same rule from
+2.12.3, using the `type` the callback carries. For longer waits, see [Decisions (lower-level)](#decisions-lower-level).
 
 ## API Key
 

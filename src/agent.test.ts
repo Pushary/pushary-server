@@ -368,6 +368,12 @@ describe('isApproved', () => {
     expect(isApproved({ status: 'answered', type: 'input', value: 'text' })).toBe(true)
     expect(isApproved({ status: 'cancelled', type: 'input', value: null })).toBe(false)
   })
+  it('select/input: not approved when the person handed it back to the computer or sent nothing', () => {
+    expect(isApproved({ status: 'answered', type: 'select', value: 'defer' })).toBe(false)
+    expect(isApproved({ status: 'answered', type: 'input', value: ' Defer ' })).toBe(false)
+    expect(isApproved({ status: 'answered', type: 'input', value: '   ' })).toBe(false)
+    expect(isApproved({ status: 'answered', type: 'select', value: null })).toBe(false)
+  })
 })
 
 describe('authorize', () => {
