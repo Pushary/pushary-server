@@ -416,6 +416,8 @@ const check = await pushary.evaluateAuthorization({
 // { verdict: 'allow', policy: 'refund.create', authorizationId: null, dryRun: true }
 ```
 
+A rule that asks a person can also set `expiresInSeconds`, how long they have to answer, and `callAfterSeconds`, when to phone them (2.16.0 or later). When time runs out, the action is not approved.
+
 A dry run records nothing. See [Rules for your end users' actions](https://pushary.com/docs/agents/rules).
 
 ## Writing a framework adapter: `@pushary/server/adapters`

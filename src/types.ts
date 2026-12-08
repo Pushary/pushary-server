@@ -544,7 +544,15 @@ export interface AuthorizationCondition {
   readonly value: AuthorizationConditionValue | readonly AuthorizationConditionValue[]
 }
 
-export interface CreateAuthorizationRule {
+/** Only on a require_approval rule. When time runs out, the action is not approved. */
+export interface AuthorizationRuleApprovalTiming {
+  /** How long the person has to answer, 60 to 86400 seconds. Overrides expiresInSeconds on the request. */
+  readonly expiresInSeconds?: number
+  /** Phone the person if they have not answered after this many seconds, 60 to 3600. Must be less than expiresInSeconds. */
+  readonly callAfterSeconds?: number
+}
+
+export interface CreateAuthorizationRule extends AuthorizationRuleApprovalTiming {
   /** A bare action name, such as refund.create. No wildcard. */
   readonly toolPattern: string
   readonly effect: AuthorizationRuleEffect
@@ -555,22 +563,24 @@ export interface CreateAuthorizationRule {
 }
 
 export type UpdateAuthorizationRule =
-  | {
+  | (AuthorizationRuleApprovalTiming & {
       readonly toolPattern: string
       readonly effect: AuthorizationRuleEffect
       readonly conditions: readonly AuthorizationCondition[]
       readonly description?: string | null
       readonly enabled?: boolean
-    }
+    })
   | {
       readonly toolPattern?: never
       readonly effect?: never
       readonly conditions?: never
+      readonly expiresInSeconds?: never
+      readonly callAfterSeconds?: never
       readonly description?: string | null
       readonly enabled?: boolean
     }
 
-export interface AuthorizationRule {
+export interface AuthorizationRule extends AuthorizationRuleApprovalTiming {
   readonly id: string
   readonly toolPattern: string
   readonly effect: AuthorizationRuleEffect

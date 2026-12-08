@@ -96,6 +96,7 @@ export type {
   RevokeKeyResult,
   AuthorizationRule,
   AuthorizationRuleEffect,
+  AuthorizationRuleApprovalTiming,
   AuthorizationCondition,
   AuthorizationConditionOperator,
   AuthorizationConditionValue,

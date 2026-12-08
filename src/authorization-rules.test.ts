@@ -49,6 +49,25 @@ it('creates a rule with a POST of the rule and returns the stored rule', async (
   expect(rule).toEqual(storedRule)
 })
 
+it('sends the answer time and call of a rule that asks a person', async () => {
+  const fetch = vi.fn(async () => Response.json({ rule: storedRule }, { status: 201 }))
+  vi.stubGlobal('fetch', fetch)
+  await client().authorizationRules.create({
+    toolPattern: 'refund.create',
+    effect: 'require_approval',
+    conditions: [],
+    expiresInSeconds: 1_800,
+    callAfterSeconds: 300,
+  })
+  expect(sentBody(fetch)).toEqual({
+    toolPattern: 'refund.create',
+    effect: 'require_approval',
+    conditions: [],
+    expiresInSeconds: 1_800,
+    callAfterSeconds: 300,
+  })
+})
+
 it('updates a rule with a PATCH to its escaped id', async () => {
   const fetch = vi.fn(async () => Response.json({ rule: { ...storedRule, enabled: false } }))
   vi.stubGlobal('fetch', fetch)
