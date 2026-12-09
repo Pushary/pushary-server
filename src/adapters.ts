@@ -13,6 +13,7 @@ import type {
   AuthorizationEvaluation,
   AuthorizationVerdict,
   ConsumeAuthorizationResult,
+  DecisionFallback,
   DecisionParameters,
   DecisionSubject,
   DecisionType,
@@ -30,6 +31,8 @@ export interface PusharyAdapterConfig {
   readonly timeoutMs?: number
   /** Override the API base URL (tests / self-host). */
   readonly baseUrl?: string
+  /** Also ask this backup person if the end user has not answered. */
+  readonly fallback?: DecisionFallback
 }
 
 /** One ask, as an adapter hands it to the kernel. */
@@ -191,6 +194,8 @@ export interface PusharyGateConfig {
   readonly policy?: boolean
   /** Override the API base URL (tests / self-host). */
   readonly baseUrl?: string
+  /** Also ask this backup person if the end user has not answered. */
+  readonly fallback?: DecisionFallback
 }
 
 /**
@@ -583,6 +588,7 @@ export const createAdapterKernel = (helpersLabel: string): AdapterKernel => {
         ...(config.expiresInSeconds ? { expiresInSeconds: config.expiresInSeconds } : {}),
         ...(config.timeoutMs !== undefined ? { timeoutMs: config.timeoutMs } : {}),
         ...(config.requireReachable ? { requireReachable: config.requireReachable } : {}),
+        ...(config.fallback ? { fallback: config.fallback } : {}),
         // The gated tool, recorded on the decision. The gate already knows it
         // and keyed on it below; sending it is what lets the decision be grouped
         // and matched later instead of surviving only as prose in the question.
@@ -637,6 +643,7 @@ export const createAdapterKernel = (helpersLabel: string): AdapterKernel => {
       context: input.context,
       agentName: config.agentName,
       timeoutMs: config.timeoutMs,
+      ...(config.fallback ? { fallback: config.fallback } : {}),
       // The node/step name doubles as the action label. The default is not
       // sent: grouping every unnamed ask across every framework under one
       // bucket would mine into a suggestion to auto-approve "ask-human", which
@@ -661,6 +668,7 @@ export const createAdapterKernel = (helpersLabel: string): AdapterKernel => {
       context: input.context,
       callbackUrl: input.callbackUrl,
       agentName: config.agentName,
+      ...(config.fallback ? { fallback: config.fallback } : {}),
       toolName: input.toolName ?? input.node,
       idempotencyKey: idempotencyKeyFor(input),
       wait: false,

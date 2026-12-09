@@ -257,6 +257,8 @@ const later = await pushary.decisions.get(decision.decisionId)
 
 A team target looks like `{ team: { targetKind: 'role', targetRole: 'admin' } }`. When the fallback is sent your events URL gets `decision.fallback_sent`; when the person has no device, or the team has nobody with the app, the question stays with the end user and the event is `decision.fallback_undeliverable`. `fallback` is part of the idempotency key's payload.
 
+Since 2.19.0 the adapter kernel in `@pushary/server/adapters` takes `fallback` in `PusharyAdapterConfig` and `PusharyGateConfig`, so every framework adapter built on it can send one.
+
 ### Confirm the device before it gets decisions
 
 A connect link can be forwarded, and the first device to open it is connected. To check who connected before any decision reaches them, ask for confirmation:

@@ -196,6 +196,29 @@ describe('createDurableDecision', () => {
   })
 })
 
+describe('fallback', () => {
+  const FALLBACK = { team: { targetKind: 'role', targetRole: 'admin' }, afterSeconds: 300 } as const
+
+  it('sends the configured backup person on the blocking, durable and gated asks', async () => {
+    const calls = installFetch([routed(evaluated(), ask({}))])
+    const config = { ...CONFIG, timeoutMs: 0, fallback: FALLBACK }
+    await kernel.askExternalUser(config, { question: 'Refund?', externalId: 'user_1' })
+    await kernel.createDurableDecision(config, { question: 'Refund?', externalId: 'user_1', idempotencyKey: 'run_1' })
+    await kernel.createGate(config)(GATED)
+    const decisions = calls.filter(isDecision)
+    expect(decisions).toHaveLength(3)
+    for (const call of decisions) expect(call.body?.fallback).toEqual(FALLBACK)
+  })
+
+  it('sends no fallback when none is configured, so the rule decides', async () => {
+    const calls = installFetch([routed(evaluated(), ask({}))])
+    const config = { ...CONFIG, timeoutMs: 0 }
+    await kernel.askExternalUser(config, { question: 'Refund?', externalId: 'user_1' })
+    await kernel.createGate(config)(GATED)
+    for (const call of calls.filter(isDecision)) expect(call.body).not.toHaveProperty('fallback')
+  })
+})
+
 describe('createGate', () => {
   it('binds a human answer to the recipient and complete action while preserving reordered retries', async () => {
     const calls = installFetch([() => ask({})])
