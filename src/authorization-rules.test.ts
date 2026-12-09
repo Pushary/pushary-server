@@ -12,6 +12,7 @@ const storedRule = {
   effect: 'allow',
   conditions: [{ parameter: 'amount', operator: 'lt', value: 50 }],
   description: 'Small refunds',
+  externalId: null,
   enabled: true,
   createdAt: '2026-12-08T10:00:00.000Z',
   updatedAt: '2026-12-08T10:00:00.000Z',
@@ -118,4 +119,26 @@ it('leaves dryRun off the wire for a normal evaluation', async () => {
   vi.stubGlobal('fetch', fetch)
   await client().evaluateAuthorization({ toolName: 'refund.create', dryRun: false })
   expect(sentBody(fetch)).toEqual({ toolName: 'refund.create' })
+})
+
+it('lists only one end user\'s rules when asked, with the id escaped in the query', async () => {
+  const aliceRule = { ...storedRule, externalId: 'alice & co' }
+  const fetch = vi.fn(async () => Response.json({ rules: [aliceRule] }))
+  vi.stubGlobal('fetch', fetch)
+  const rules = await client().authorizationRules.list({ externalId: 'alice & co' })
+  expect(fetch).toHaveBeenCalledWith(`${BASE}/authorization-rules?externalId=alice+%26+co`, expect.objectContaining({ method: 'GET' }))
+  expect(rules[0]?.externalId).toBe('alice & co')
+})
+
+it('creates a rule for one end user by sending its externalId', async () => {
+  const fetch = vi.fn(async () => Response.json({ rule: { ...storedRule, externalId: 'alice' } }, { status: 201 }))
+  vi.stubGlobal('fetch', fetch)
+  const rule = await client().authorizationRules.create({
+    toolPattern: 'refund.create',
+    effect: 'deny',
+    conditions: [],
+    externalId: 'alice',
+  })
+  expect(sentBody(fetch)).toEqual({ toolPattern: 'refund.create', effect: 'deny', conditions: [], externalId: 'alice' })
+  expect(rule.externalId).toBe('alice')
 })

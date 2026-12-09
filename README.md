@@ -418,6 +418,8 @@ const check = await pushary.evaluateAuthorization({
 
 A rule that asks a person can also set `expiresInSeconds`, how long they have to answer, and `callAfterSeconds`, when to phone them (2.16.0 or later). When time runs out, the action is not approved.
 
+Pass `externalId` on create to make a rule for one enrolled end user (2.17.0 or later). When one of their rules names an action, only their rules decide it for them; otherwise your workspace rules do. `list({ externalId })` returns only that person's rules. Each end user can have 50 rules.
+
 A dry run records nothing. See [Rules for your end users' actions](https://pushary.com/docs/agents/rules).
 
 ## Writing a framework adapter: `@pushary/server/adapters`

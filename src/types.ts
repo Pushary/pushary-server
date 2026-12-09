@@ -560,6 +560,13 @@ export interface CreateAuthorizationRule extends AuthorizationRuleApprovalTiming
   readonly conditions: readonly AuthorizationCondition[]
   /** Up to 200 characters. */
   readonly description?: string
+  /** Scope the rule to one enrolled end user. Their rules decide an action before workspace rules when one names it. Leave out for a workspace rule. */
+  readonly externalId?: string
+}
+
+export interface ListAuthorizationRulesOptions {
+  /** Only the rules for this end user. */
+  readonly externalId?: string
 }
 
 export type UpdateAuthorizationRule =
@@ -586,6 +593,8 @@ export interface AuthorizationRule extends AuthorizationRuleApprovalTiming {
   readonly effect: AuthorizationRuleEffect
   readonly conditions: readonly AuthorizationCondition[]
   readonly description: string | null
+  /** The end user this rule is for, or null for a workspace rule. */
+  readonly externalId: string | null
   readonly enabled: boolean
   readonly createdAt: string
   readonly updatedAt: string

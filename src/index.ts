@@ -101,6 +101,7 @@ export type {
   AuthorizationConditionOperator,
   AuthorizationConditionValue,
   CreateAuthorizationRule,
+  ListAuthorizationRulesOptions,
   UpdateAuthorizationRule,
   DeleteAuthorizationRuleResult,
 } from './types'
