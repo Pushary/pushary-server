@@ -239,6 +239,24 @@ const { callsOn, numberConfirmed, country } = await pushary.endUsers.callStatus(
 
 `escalate` is part of the idempotency key's payload: a retry with a different `escalate` is refused with 409. An answer given on a call has `answeredVia: 'voice_call'` on `get()` and in the callback. When the end user says yes with a condition, the decision is recorded as a deny and `note` carries their words. `callStatus` never returns the number, and throws a 404 `PusharyApiError` for an end user who never connected.
 
+### Ask a fallback person when the end user does not answer
+
+Since 2.18.0. `fallback` sends the same question as a push to someone else if the end user has not answered after `afterSeconds` (60 to 86,400, less than the answer time). Name one end user who connected a device on your site, or a team target: every workspace member in a role, or one member by user id. Whoever answers first decides, and the question closes for the other. Without `afterSeconds`, the fallback delay on the matching rule applies. A full-access key can send either target. A key bound to one end user can send a `team` fallback but not an `externalId`. The fallback end user cannot be the end user the decision is for.
+
+```typescript
+const decision = await pushary.decisions.create({
+  externalId: 'user-123',
+  question: 'Refund 240 EUR to order 1182?',
+  fallback: { externalId: 'manager-7', afterSeconds: 600 },
+})
+// decision.fallback: { status: 'scheduled', afterSeconds: 600, sendsAt, externalId: 'manager-7' }
+
+const later = await pushary.decisions.get(decision.decisionId)
+// later.answeredBy: { kind: 'end_user', externalId } or { kind: 'fallback', externalId | userId }
+```
+
+A team target looks like `{ team: { targetKind: 'role', targetRole: 'admin' } }`. When the fallback is sent your events URL gets `decision.fallback_sent`; when the person has no device, or the team has nobody with the app, the question stays with the end user and the event is `decision.fallback_undeliverable`. `fallback` is part of the idempotency key's payload.
+
 ### Confirm the device before it gets decisions
 
 A connect link can be forwarded, and the first device to open it is connected. To check who connected before any decision reaches them, ask for confirmation:
@@ -417,6 +435,8 @@ const check = await pushary.evaluateAuthorization({
 ```
 
 A rule that asks a person can also set `expiresInSeconds`, how long they have to answer, and `callAfterSeconds`, when to phone them (2.16.0 or later). When time runs out, the action is not approved.
+
+It can also name a fallback person with `fallbackTeam` and `fallbackAfterSeconds` (2.18.0 or later): if the end user has not answered by then, those workspace members get the question too.
 
 Pass `externalId` on create to make a rule for one enrolled end user (2.17.0 or later). When one of their rules names an action, only their rules decide it for them; otherwise your workspace rules do. `list({ externalId })` returns only that person's rules. Each end user can have 50 rules.
 

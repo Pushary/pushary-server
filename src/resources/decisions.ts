@@ -107,6 +107,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
         // simulator answers instead of a person. Ignored in production.
         sandboxOutcome: data.sandboxOutcome,
         escalate: data.escalate,
+        fallback: data.fallback,
         idempotencyKey,
         wait: false,
       }, { signal: controller.signal })

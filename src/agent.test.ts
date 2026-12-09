@@ -232,6 +232,24 @@ describe('decisions reachability (§8.2)', () => {
   })
 })
 
+describe('decision fallback', () => {
+  it('create sends fallback untouched and returns the scheduled fallback', async () => {
+    const scheduled = { status: 'scheduled', afterSeconds: 600, sendsAt: '2026-12-09T10:10:00.000Z', externalId: 'manager-7' }
+    const calls = installFetch([() => ({ json: { decisionId: 'd', status: 'pending', answered: false, fallback: scheduled } })])
+    const created = await px().decisions.create({ question: 'q', externalId: 'u', fallback: { externalId: 'manager-7', afterSeconds: 600 } })
+    expect(calls[0].body?.fallback).toEqual({ externalId: 'manager-7', afterSeconds: 600 })
+    expect(created.fallback).toEqual(scheduled)
+  })
+
+  it('ask forwards a team fallback, and leaves it out when the caller did not set one', async () => {
+    const calls = installFetch([() => ({ json: { decisionId: 'd', status: 'pending', answered: false } })])
+    await px().decisions.ask({ question: 'q', externalId: 'u', fallback: { team: { targetKind: 'role', targetRole: 'admin' }, afterSeconds: 300 }, timeoutMs: 0 })
+    await px().decisions.ask({ question: 'q', externalId: 'u', timeoutMs: 0 })
+    expect(calls[0].body?.fallback).toEqual({ team: { targetKind: 'role', targetRole: 'admin' }, afterSeconds: 300 })
+    expect(calls[1].body && 'fallback' in calls[1].body).toBe(false)
+  })
+})
+
 describe('keys resource (bound-key issuance)', () => {
   it('issue POSTs externalId to /keys and returns the one-time key', async () => {
     const calls = installFetch([

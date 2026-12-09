@@ -396,6 +396,39 @@ export interface DecisionEscalate {
   readonly call?: false | { readonly afterSeconds: number }
 }
 
+/** Who else may be asked: every workspace member in a role, or one member by user id. */
+export type DecisionFallbackTeam =
+  | { readonly targetKind: 'role'; readonly targetRole: 'owner' | 'admin' | 'member' }
+  | { readonly targetKind: 'member'; readonly targetUserId: string }
+
+/**
+ * Also send the question as a push to a fallback person if the end user has not
+ * answered after `afterSeconds` (60 to 86,400, less than the answer time). Name one
+ * end user who has connected a device on this site, or a team target. Without
+ * `afterSeconds` the matching rule's fallback delay applies. Whoever answers first
+ * decides. Only a full-access key that is not bound to one end user may send it.
+ */
+export type DecisionFallback =
+  | { readonly externalId: string; readonly team?: never; readonly afterSeconds?: number }
+  | { readonly team: DecisionFallbackTeam; readonly externalId?: never; readonly afterSeconds?: number }
+
+export type DecisionFallbackStatus = 'scheduled' | 'sent' | 'fallback_undeliverable'
+
+export type PlannedDecisionFallback = {
+  readonly status: DecisionFallbackStatus
+  readonly afterSeconds: number
+  /** When the fallback person is asked if the decision is still waiting. ISO 8601. */
+  readonly sendsAt: string
+  /** When the fallback was sent or found undeliverable. ISO 8601. */
+  readonly settledAt?: string
+} & ({ readonly externalId: string } | { readonly team: DecisionFallbackTeam })
+
+/** Who answered a decision for one end user. */
+export type DecisionAnsweredBy =
+  | { readonly kind: 'end_user'; readonly externalId: string }
+  | { readonly kind: 'fallback'; readonly externalId: string }
+  | { readonly kind: 'fallback'; readonly userId: string }
+
 export type PhoneCallStatus = 'planned' | 'waiting_for_calling_hours'
 
 export type PhoneCallNotPlannedReason =
@@ -466,6 +499,7 @@ export interface CreateDecision extends DecisionSubject {
   readonly requireReachable?: boolean
   readonly sandboxOutcome?: SandboxOutcome
   readonly escalate?: DecisionEscalate
+  readonly fallback?: DecisionFallback
 }
 
 
@@ -550,6 +584,10 @@ export interface AuthorizationRuleApprovalTiming {
   readonly expiresInSeconds?: number
   /** Phone the person if they have not answered after this many seconds, 60 to 3600. Must be less than expiresInSeconds. */
   readonly callAfterSeconds?: number
+  /** Also ask a fallback person after this many seconds, 60 to 86400. Must be less than expiresInSeconds. */
+  readonly fallbackAfterSeconds?: number
+  /** Who to ask when the end user has not answered. Needs fallbackAfterSeconds. */
+  readonly fallbackTeam?: DecisionFallbackTeam
 }
 
 export interface CreateAuthorizationRule extends AuthorizationRuleApprovalTiming {
@@ -583,6 +621,8 @@ export type UpdateAuthorizationRule =
       readonly conditions?: never
       readonly expiresInSeconds?: never
       readonly callAfterSeconds?: never
+      readonly fallbackAfterSeconds?: never
+      readonly fallbackTeam?: never
       readonly description?: string | null
       readonly enabled?: boolean
     }
@@ -715,6 +755,10 @@ export interface DecisionResult extends DecisionReachability {
   readonly phoneCall?: PlannedPhoneCall
   /** Present when it will not, with the reason. */
   readonly phoneCallNotPlanned?: PhoneCallNotPlanned
+  /** Present when a fallback person will be asked if the decision is still waiting. */
+  readonly fallback?: PlannedDecisionFallback
+  /** Present on a sandbox key when a fallback would have been planned. */
+  readonly fallbackNotPlanned?: { readonly reason: 'sandbox' }
 }
 
 export interface Decision {
@@ -735,6 +779,10 @@ export interface Decision {
   readonly answeredVia?: DecisionAnswerSource | null
   /** The end user's words, when a deny was recorded from a condition they set on a call. */
   readonly note?: string | null
+  /** The fallback person planned for this decision and where it stands. 2.18.0 or later. */
+  readonly fallback?: PlannedDecisionFallback
+  /** Who answered, on an answered decision for one end user. 2.18.0 or later. */
+  readonly answeredBy?: DecisionAnsweredBy
   /** Can be present on a `get` with `wait` that returns `cancelled` because the agent was stopped: end the turn. */
   readonly handoffAction?: 'stop'
   readonly hint?: string
@@ -896,6 +944,7 @@ export interface AskDecision extends DecisionSubject {
   readonly presentation?: ActionPresentation
   readonly approvalUrl?: boolean
   readonly escalate?: DecisionEscalate
+  readonly fallback?: DecisionFallback
   // Total create-and-poll budget before returning (default 55_000ms,
   // serverless-safe). The decision itself stays answerable for its full TTL, so
   // an {answered:false} return can still be resolved later via get() or a webhook.
