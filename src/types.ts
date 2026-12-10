@@ -781,7 +781,7 @@ export interface Decision {
   readonly note?: string | null
   /** The fallback person planned for this decision and where it stands. 2.18.0 or later. */
   readonly fallback?: PlannedDecisionFallback
-  /** Who answered, on an answered decision for one end user. 2.18.0 or later. */
+  /** Who answered, on an answered decision for one end user. Absent when Pushary did not see which person answered. 2.18.0 or later. */
   readonly answeredBy?: DecisionAnsweredBy
   /** Can be present on a `get` with `wait` that returns `cancelled` because the agent was stopped: end the turn. */
   readonly handoffAction?: 'stop'
@@ -849,6 +849,8 @@ export interface DecisionCallback {
   readonly context?: string
   readonly answeredVia?: DecisionAnswerSource
   readonly note?: string
+  /** Who answered a decision for one end user: the end user, or the fallback person. Absent for a decision without an end user, or when Pushary did not see which person answered. */
+  readonly answeredBy?: DecisionAnsweredBy
 }
 
 export type EnrollmentChannel = 'phone' | 'mac' | (string & {})

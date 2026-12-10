@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'crypto'
-import type { ConnectionEvent, DecisionAnswerSource, DecisionCallback, DecisionType, EnrollmentEvent } from './types'
+import type { ConnectionEvent, DecisionAnsweredBy, DecisionAnswerSource, DecisionCallback, DecisionType, EnrollmentEvent } from './types'
 
 // The header carrying the HMAC-SHA256 signature of the raw callback body. It
 // carries no timestamp, so a captured callback can be replayed: prefer
@@ -116,6 +116,31 @@ const isDecisionType = (value: unknown): value is DecisionType =>
 const isDecisionAnswerSource = (value: unknown): value is DecisionAnswerSource =>
   typeof value === 'string' && (DECISION_ANSWER_SOURCES as readonly string[]).includes(value)
 
+const answeredByEndUser = (body: object): DecisionAnsweredBy | null => {
+  const externalId = textField(body, 'externalId')
+  return externalId === null ? null : { kind: 'end_user', externalId }
+}
+
+const answeredByFallback = (body: object): DecisionAnsweredBy | null => {
+  const externalId = textField(body, 'externalId')
+  if (externalId !== null) return { kind: 'fallback', externalId }
+  const userId = textField(body, 'userId')
+  return userId === null ? null : { kind: 'fallback', userId }
+}
+
+const decisionAnsweredByOf = (value: unknown): DecisionAnsweredBy | null => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const kind: unknown = Reflect.get(value, 'kind')
+  if (kind === 'end_user') return answeredByEndUser(value)
+  if (kind === 'fallback') return answeredByFallback(value)
+  return null
+}
+
+const answeredByFieldOf = (value: unknown): { readonly answeredBy?: DecisionAnsweredBy } => {
+  const answeredBy = decisionAnsweredByOf(value)
+  return answeredBy === null ? {} : { answeredBy }
+}
+
 export const parseDecisionCallback = (rawBody: string): DecisionCallback | null => {
   let parsed: unknown
   try {
@@ -135,6 +160,7 @@ export const parseDecisionCallback = (rawBody: string): DecisionCallback | null 
     ...(typeof p.context === 'string' ? { context: p.context } : {}),
     ...(isDecisionAnswerSource(p.answeredVia) ? { answeredVia: p.answeredVia } : {}),
     ...(typeof p.note === 'string' ? { note: p.note } : {}),
+    ...answeredByFieldOf(p.answeredBy),
   }
 }
 

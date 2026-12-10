@@ -324,6 +324,20 @@ describe('parseDecisionCallback (§8.3)', () => {
     expect(parsed && 'answeredVia' in parsed).toBe(false)
   })
 
+  it('reads who answered: the end user, a fallback end user or a fallback team member', () => {
+    const answeredBy = (value: unknown) => parseDecisionCallback(JSON.stringify({ correlationId: 'c_1', answer: 'yes', answeredBy: value }))?.answeredBy
+    expect(answeredBy({ kind: 'end_user', externalId: 'customer-a' })).toEqual({ kind: 'end_user', externalId: 'customer-a' })
+    expect(answeredBy({ kind: 'fallback', externalId: 'manager-7' })).toEqual({ kind: 'fallback', externalId: 'manager-7' })
+    expect(answeredBy({ kind: 'fallback', userId: 'user_9' })).toEqual({ kind: 'fallback', userId: 'user_9' })
+  })
+
+  it('drops an answeredBy it cannot read', () => {
+    for (const value of [{ kind: 'end_user' }, { kind: 'end_user', userId: 'user_9' }, { kind: 'robot', externalId: 'x' }, { kind: 'fallback', externalId: '' }, 'end_user', ['end_user'], null]) {
+      const parsed = parseDecisionCallback(JSON.stringify({ correlationId: 'c_1', answer: 'yes', answeredBy: value }))
+      expect(parsed && 'answeredBy' in parsed).toBe(false)
+    }
+  })
+
   it('returns null for a non-callback or malformed body', () => {
     expect(parseDecisionCallback('{"answer":"yes"}')).toBeNull()
     expect(parseDecisionCallback('not json')).toBeNull()

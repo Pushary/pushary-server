@@ -350,7 +350,8 @@ app.post('/webhooks/pushary', async (req, res) => {
   if (!callback) return res.sendStatus(400)
 
   // A callback carries { correlationId, answer, value, answeredAt }, and since
-  // 2.11.0 answeredVia and note when the server sends them. It has no
+  // 2.11.0 answeredVia and note when the server sends them. Since 2.20.0 answeredBy says
+  // whether the end user or the fallback person answered, when the server sends it. It has no
   // `status` field, so it is not an isApproved() argument. Reaching this point
   // already means the decision was answered, so judge the value directly, or
   // re-read the decision if you want isApproved to do it for you.
