@@ -73,6 +73,10 @@ export type {
   PermitRefusal,
   PermitExecutionState,
   CreateDecision,
+  DecisionMediaReference,
+  AskImageReference,
+  DecisionMediaLink,
+  DecisionMedia,
   DecisionReachability,
   DecisionResult,
   Decision,
@@ -117,6 +121,8 @@ export type { TemplatesResource } from './resources/templates'
 export type { NotificationsResource } from './resources/notifications'
 export type { FlowsResource } from './resources/flows'
 export type { DecisionsResource } from './resources/decisions'
+export type { AskImagesResource } from './resources/ask-images'
+export { MEDIA_UPLOAD_FAILED, MEDIA_UPLOAD_TICKET_INVALID } from './media-upload'
 export type { KeysResource } from './resources/keys'
 export type { EndUsersResource } from './resources/end-users'
 export type { AuthorizationRulesResource } from './resources/authorization-rules'

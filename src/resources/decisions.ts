@@ -13,10 +13,12 @@ import type {
   AskResult,
   DecisionType,
   CreatedDecisionStatus,
+  DecisionMediaReference,
 } from '../types'
 import { randomUUID } from 'crypto'
 import { isApproved } from '../util'
 import { errorWithDecisionId } from '../error'
+import { uploadLabeledMedia } from '../media-upload'
 import {
   delayUntilAborted,
   failedPollDelayMs,
@@ -28,6 +30,7 @@ import {
 // windows of this size until the decision resolves or the caller deadline passes.
 const POLL_WINDOW_SECONDS = 50
 const DEFAULT_ASK_TIMEOUT_MS = 55_000
+const DECISION_MEDIA_RESERVATION_PATH = '/decisions/media'
 
 const askStatusOfPolledDecision = (polled: Decision): CreatedDecisionStatus =>
   polled.handoffAction === 'stop' ? 'stopped' : polled.status
@@ -60,6 +63,7 @@ export interface DecisionsResource {
   // verifyWebhookSignature(rawBody, header, secret).
   readonly getWebhookSecret: () => Promise<WebhookSecret>
   readonly rotateWebhookSecret: () => Promise<WebhookSecret>
+  readonly uploadMedia: (file: Blob, label: string, options?: DecisionRequestOptions) => Promise<DecisionMediaReference>
 }
 
 export const createDecisionsResource = (request: RequestFn): DecisionsResource => {
@@ -108,6 +112,8 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
         sandboxOutcome: data.sandboxOutcome,
         escalate: data.escalate,
         fallback: data.fallback,
+        images: data.images,
+        video: data.video,
         idempotencyKey,
         wait: false,
       }, { signal: controller.signal })
@@ -180,5 +186,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
     cancel: (id: string, options?: DecisionRequestOptions) => request<CancelDecisionResult>('DELETE', `/decisions/${id}`, undefined, options),
     getWebhookSecret: () => request<WebhookSecret>('GET', '/webhook-secret'),
     rotateWebhookSecret: () => request<WebhookSecret>('POST', '/webhook-secret'),
+    uploadMedia: (file: Blob, label: string, options?: DecisionRequestOptions) =>
+      uploadLabeledMedia(request, { reservationPath: DECISION_MEDIA_RESERVATION_PATH, file, label, options }),
   })
 }

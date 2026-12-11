@@ -274,6 +274,34 @@ if (waiting) await pushary.confirmEndUserDevice('user-123', waiting.id)
 
 Until you confirm it, the device receives no decision and is not counted as reachable.
 
+### Images and video
+
+On the Partner plan a decision can carry up to two images and one video. `decisions.uploadMedia(file, label)` reserves an upload with the file's `type` and `size`, PUTs the bytes to the signed storage URL and returns `{ id, label }`. Pass the results as `images` and `video` (2.21.0 or later).
+
+```typescript
+import { readFile } from 'node:fs/promises'
+
+const still = await pushary.decisions.uploadMedia(
+  new Blob([await readFile('spring-sale.png')], { type: 'image/png' }),
+  'Feed creative',
+)
+const cut = await pushary.decisions.uploadMedia(
+  new Blob([await readFile('spring-sale-15s.mp4')], { type: 'video/mp4' }),
+  '15 second cut',
+)
+
+const result = await pushary.decisions.ask({
+  question: 'Publish the Spring Sale ad to Instagram, budget $200?',
+  externalId: 'user-123',
+  images: [still],
+  video: cut,
+})
+```
+
+Images are PNG, JPEG or WebP up to 2 MiB. Video is MP4, WebM or QuickTime up to 32 MiB. Files expire 48 hours after upload. `get()` returns signed links under `media` while the decision is pending or answered; they are bearer links, so keep them out of logs. A failed reservation throws `PusharyApiError` with the server's `code` (for example `media_budget_exhausted` on HTTP 429). A failed upload to storage throws with `code: 'media_upload_failed'`.
+
+For the standard ask flow (not Partner), `pushary.askImages.upload(file, label)` uploads a screenshot through `POST /api/v1/server/ask/images` and returns the same `{ id, label }` shape.
+
 ### When the agent was stopped
 
 If the workspace kill switch is on, `create()` and `ask()` return `status: "stopped"` with `answered: false`. No decision was opened and nobody was asked. The `decisionId` in that result names nothing: do not poll, answer or cancel it, and do not park a run on a callback. `ask()` returns at once and `approved` is `false`. End the turn.

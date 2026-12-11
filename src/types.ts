@@ -473,6 +473,23 @@ export type DecisionAnswerSource =
   | 'telegram'
   | 'teams'
 
+export interface DecisionMediaReference {
+  readonly id: string
+  readonly label: string
+}
+
+export type AskImageReference = DecisionMediaReference
+
+export interface DecisionMediaLink {
+  readonly label: string
+  readonly url: string
+}
+
+export interface DecisionMedia {
+  readonly images?: readonly DecisionMediaLink[]
+  readonly video?: DecisionMediaLink
+}
+
 export interface CreateDecision extends DecisionSubject {
   readonly question: string
   readonly type?: DecisionType
@@ -500,6 +517,10 @@ export interface CreateDecision extends DecisionSubject {
   readonly sandboxOutcome?: SandboxOutcome
   readonly escalate?: DecisionEscalate
   readonly fallback?: DecisionFallback
+  /** Up to two images from `decisions.uploadMedia`. Partner plan. 2.21.0 or later. */
+  readonly images?: readonly DecisionMediaReference[]
+  /** One video from `decisions.uploadMedia`. Partner plan. 2.21.0 or later. */
+  readonly video?: DecisionMediaReference
 }
 
 
@@ -786,6 +807,8 @@ export interface Decision {
   /** Can be present on a `get` with `wait` that returns `cancelled` because the agent was stopped: end the turn. */
   readonly handoffAction?: 'stop'
   readonly hint?: string
+  /** Signed links to the attached images and video while the decision is pending or answered and the files have not expired. Bearer links: keep them out of logs. 2.21.0 or later. */
+  readonly media?: DecisionMedia
 }
 
 export interface ListedDecision {
@@ -947,6 +970,8 @@ export interface AskDecision extends DecisionSubject {
   readonly approvalUrl?: boolean
   readonly escalate?: DecisionEscalate
   readonly fallback?: DecisionFallback
+  readonly images?: readonly DecisionMediaReference[]
+  readonly video?: DecisionMediaReference
   // Total create-and-poll budget before returning (default 55_000ms,
   // serverless-safe). The decision itself stays answerable for its full TTL, so
   // an {answered:false} return can still be resolved later via get() or a webhook.

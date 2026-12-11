@@ -22,6 +22,7 @@ import { createTemplatesResource, type TemplatesResource } from './resources/tem
 import { createNotificationsResource, type NotificationsResource } from './resources/notifications'
 import { createFlowsResource, type FlowsResource } from './resources/flows'
 import { createDecisionsResource, type DecisionsResource } from './resources/decisions'
+import { createAskImagesResource, type AskImagesResource } from './resources/ask-images'
 import { createKeysResource, type KeysResource } from './resources/keys'
 import { createEndUsersResource, type EndUsersResource } from './resources/end-users'
 import { createRemindersResource, type RemindersResource } from './resources/reminders'
@@ -39,6 +40,7 @@ export interface PusharyServer {
   readonly notifications: NotificationsResource
   readonly flows: FlowsResource
   readonly decisions: DecisionsResource
+  readonly askImages: AskImagesResource
   // Mint/rotate per-end-user bound keys for multi-tenant Partner integrations.
   readonly keys: KeysResource
   // Erase everything Pushary holds about one of your end users. Requires the
@@ -111,6 +113,7 @@ export const createPusharyServer = (config: PusharyConfig): PusharyServer => {
     notifications: createNotificationsResource(request),
     flows: createFlowsResource(request),
     decisions,
+    askImages: createAskImagesResource(request),
     keys: createKeysResource(request),
     endUsers: createEndUsersResource(request),
     authorizationRules: createAuthorizationRulesResource(request),
