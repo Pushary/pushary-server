@@ -117,3 +117,26 @@ it('sends images and video on ask', async () => {
   const sent: unknown = JSON.parse(String(fetch.mock.calls[0]?.[1].body))
   expect(sent).toMatchObject({ images, video })
 })
+
+it('reserves decision media without uploading, for a caller that PUTs the bytes from another machine', async () => {
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json(ticketFor('media-2', 'video/webm', 4096)))
+  vi.stubGlobal('fetch', fetch)
+
+  const ticket = await client().decisions.reserveMediaUpload({ contentType: 'video/webm', bytes: 4096 })
+
+  expect(ticket).toEqual(ticketFor('media-2', 'video/webm', 4096))
+  expect(fetch).toHaveBeenCalledTimes(1)
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe('https://pushary.com/api/v1/server/decisions/media')
+  expect(init.method).toBe('POST')
+  expect(JSON.parse(String(init.body))).toEqual({ contentType: 'video/webm', bytes: 4096 })
+})
+
+it('refuses a reservation response that is not an upload ticket', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ id: 'media-3', url: R2_URL })))
+
+  const failure = client().decisions.reserveMediaUpload({ contentType: 'image/png', bytes: 512 })
+
+  await expect(failure).rejects.toBeInstanceOf(PusharyApiError)
+  await expect(failure).rejects.toMatchObject({ code: MEDIA_UPLOAD_TICKET_INVALID })
+})

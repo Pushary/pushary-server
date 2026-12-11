@@ -1,4 +1,4 @@
-import type { DecisionMediaReference, DecisionRequestOptions, RequestFn } from './types'
+import type { DecisionMediaReference, DecisionMediaUploadRequest, DecisionMediaUploadTicket, DecisionRequestOptions, RequestFn } from './types'
 import { PusharyApiError } from './error'
 
 export const MEDIA_UPLOAD_FAILED = 'media_upload_failed'
@@ -27,6 +27,11 @@ const isContentLengthHeader = (name: string): boolean => name.toLowerCase() === 
 export const headersForFetchPut = (headers: Readonly<Record<string, string>>): Record<string, string> =>
   Object.fromEntries(Object.entries(headers).filter(([name]) => !isContentLengthHeader(name)))
 
+const MEDIA_KINDS: ReadonlySet<unknown> = new Set(['image', 'video'])
+
+export const isDecisionMediaUploadTicket = (value: unknown): value is DecisionMediaUploadTicket =>
+  isMediaUploadTicket(value) && isRecord(value) && MEDIA_KINDS.has(value.kind)
+
 const invalidTicketError = (ticket: unknown): PusharyApiError =>
   new PusharyApiError('Pushary returned an upload reservation without id, url and headers', {
     status: 200,
@@ -46,6 +51,17 @@ export interface LabeledMediaUpload {
   readonly file: Blob
   readonly label: string
   readonly options?: DecisionRequestOptions
+}
+
+export const reserveDecisionMediaUpload = async (
+  request: RequestFn,
+  reservationPath: string,
+  media: DecisionMediaUploadRequest,
+  options?: DecisionRequestOptions,
+): Promise<DecisionMediaUploadTicket> => {
+  const ticket = await request<unknown>('POST', reservationPath, { contentType: media.contentType, bytes: media.bytes }, options)
+  if (!isDecisionMediaUploadTicket(ticket)) throw invalidTicketError(ticket)
+  return ticket
 }
 
 export const uploadLabeledMedia = async (

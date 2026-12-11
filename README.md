@@ -276,7 +276,7 @@ Until you confirm it, the device receives no decision and is not counted as reac
 
 ### Images and video
 
-On the Partner plan a decision can carry up to two images and one video. `decisions.uploadMedia(file, label)` reserves an upload with the file's `type` and `size`, PUTs the bytes to the signed storage URL and returns `{ id, label }`. Pass the results as `images` and `video` (2.21.0 or later).
+On the Partner plan a decision can carry up to two images and one video. `decisions.uploadMedia(file, label)` reserves an upload with the file's `type` and `size`, PUTs the bytes to the signed storage URL and returns `{ id, label }`. Pass the results as `images` and `video` (2.21.0 or later). To upload the bytes from somewhere else, `decisions.reserveMediaUpload({ contentType, bytes })` returns `{ id, url, headers, kind }` without uploading (2.22.0 or later): PUT the exact bytes to `url` with `headers`, leaving out `content-length` if your client sets it.
 
 ```typescript
 import { readFile } from 'node:fs/promises'

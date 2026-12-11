@@ -480,6 +480,22 @@ export interface DecisionMediaReference {
 
 export type AskImageReference = DecisionMediaReference
 
+export type DecisionMediaContentType = 'image/png' | 'image/jpeg' | 'image/webp' | 'video/mp4' | 'video/webm' | 'video/quicktime'
+
+export interface DecisionMediaUploadRequest {
+  readonly contentType: DecisionMediaContentType
+  readonly bytes: number
+}
+
+export interface DecisionMediaUploadTicket {
+  readonly id: string
+  readonly url: string
+  readonly headers: Readonly<Record<string, string>>
+  readonly kind: DecisionMediaKind
+}
+
+export type DecisionMediaKind = 'image' | 'video'
+
 export interface DecisionMediaLink {
   readonly label: string
   readonly url: string

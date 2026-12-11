@@ -14,11 +14,13 @@ import type {
   DecisionType,
   CreatedDecisionStatus,
   DecisionMediaReference,
+  DecisionMediaUploadRequest,
+  DecisionMediaUploadTicket,
 } from '../types'
 import { randomUUID } from 'crypto'
 import { isApproved } from '../util'
 import { errorWithDecisionId } from '../error'
-import { uploadLabeledMedia } from '../media-upload'
+import { reserveDecisionMediaUpload, uploadLabeledMedia } from '../media-upload'
 import {
   delayUntilAborted,
   failedPollDelayMs,
@@ -64,6 +66,7 @@ export interface DecisionsResource {
   readonly getWebhookSecret: () => Promise<WebhookSecret>
   readonly rotateWebhookSecret: () => Promise<WebhookSecret>
   readonly uploadMedia: (file: Blob, label: string, options?: DecisionRequestOptions) => Promise<DecisionMediaReference>
+  readonly reserveMediaUpload: (media: DecisionMediaUploadRequest, options?: DecisionRequestOptions) => Promise<DecisionMediaUploadTicket>
 }
 
 export const createDecisionsResource = (request: RequestFn): DecisionsResource => {
@@ -188,5 +191,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
     rotateWebhookSecret: () => request<WebhookSecret>('POST', '/webhook-secret'),
     uploadMedia: (file: Blob, label: string, options?: DecisionRequestOptions) =>
       uploadLabeledMedia(request, { reservationPath: DECISION_MEDIA_RESERVATION_PATH, file, label, options }),
+    reserveMediaUpload: (media: DecisionMediaUploadRequest, options?: DecisionRequestOptions) =>
+      reserveDecisionMediaUpload(request, DECISION_MEDIA_RESERVATION_PATH, media, options),
   })
 }
