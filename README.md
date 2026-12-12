@@ -298,7 +298,7 @@ const result = await pushary.decisions.ask({
 })
 ```
 
-Images are PNG, JPEG or WebP up to 2 MiB. Video is MP4, WebM or QuickTime up to 32 MiB. Files expire 48 hours after upload. `get()` returns signed links under `media` while the decision is pending or answered; they are bearer links, so keep them out of logs. A failed reservation throws `PusharyApiError` with the server's `code` (for example `media_budget_exhausted` on HTTP 429). A failed upload to storage throws with `code: 'media_upload_failed'`.
+Images are PNG, JPEG or WebP up to 2 MiB. Video is MP4, WebM or QuickTime up to 32 MiB. Files expire 48 hours after upload. `get()` returns signed links under `media` while the decision is pending or answered; they are bearer links, so keep them out of logs. A failed reservation throws `PusharyApiError` with the server's `code` (for example `media_budget_exhausted` on HTTP 429). A bound key whose end user spent their daily media limit, shared by every key bound to that end user, gets `media_key_budget_exhausted`, also on HTTP 429. A failed upload to storage throws with `code: 'media_upload_failed'`.
 
 For the standard ask flow (not Partner), `pushary.askImages.upload(file, label)` uploads a screenshot through `POST /api/v1/server/ask/images` and returns the same `{ id, label }` shape.
 
