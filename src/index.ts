@@ -87,6 +87,7 @@ export type {
   ListedDecision,
   DecisionList,
   DecisionListOptions,
+  DecisionAnswerOptions,
   DecisionAnswerResult,
   CancelDecisionResult,
   DecisionCallback,

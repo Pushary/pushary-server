@@ -210,8 +210,9 @@ const decision = await pushary.decisions.create({
 const state = await pushary.decisions.get(decision.decisionId, { wait: 30 })
 if (state.answered) console.log(state.value)
 
-// Relay an answer collected in your own app.
-await pushary.decisions.answer(decision.decisionId, 'yes')
+// Relay an answer collected in your own app. answeredBy (2.23.0 or later) is
+// your own user id; reads and webhooks return it as { kind: 'partner_user', partnerUserId }.
+await pushary.decisions.answer(decision.decisionId, 'yes', { answeredBy: 'user-123' })
 
 // Verify a webhook callback (fetch the secret once and cache it). Pass the
 // Pushary-Signature header: it is refused once it is more than 5 minutes old,

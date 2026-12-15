@@ -105,7 +105,7 @@ export const verifyTimestampedWebhookSignature = (
 // signature FIRST — this does no verification. Read `answer` (canonical) keyed by
 // `correlationId`; `context` echoes what you passed at create time.
 const DECISION_ANSWER_SOURCES: readonly DecisionAnswerSource[] = [
-  'dashboard', 'mobile_app', 'mobile_background', 'decide_page', 'live_page', 'answer_link', 'inbox', 'slack', 'mac_app', 'voice_call', 'sandbox', 'telegram', 'teams',
+  'dashboard', 'mobile_app', 'mobile_background', 'decide_page', 'live_page', 'answer_link', 'inbox', 'slack', 'mac_app', 'voice_call', 'sandbox', 'telegram', 'teams', 'windows_app', 'partner_app',
 ]
 
 const DECISION_TYPES: readonly DecisionType[] = ['confirm', 'select', 'input']
@@ -128,9 +128,15 @@ const answeredByFallback = (body: object): DecisionAnsweredBy | null => {
   return userId === null ? null : { kind: 'fallback', userId }
 }
 
+const answeredByPartnerUser = (body: object): DecisionAnsweredBy | null => {
+  const partnerUserId = textField(body, 'partnerUserId')
+  return partnerUserId === null ? null : { kind: 'partner_user', partnerUserId }
+}
+
 const decisionAnsweredByOf = (value: unknown): DecisionAnsweredBy | null => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
   const kind: unknown = Reflect.get(value, 'kind')
+  if (kind === 'partner_user') return answeredByPartnerUser(value)
   if (kind === 'end_user') return answeredByEndUser(value)
   if (kind === 'fallback') return answeredByFallback(value)
   return null

@@ -427,6 +427,7 @@ export type PlannedDecisionFallback = {
 
 /** Who answered a decision for one end user. */
 export type DecisionAnsweredBy =
+  | { readonly kind: 'partner_user'; readonly partnerUserId: string }
   | { readonly kind: 'end_user'; readonly externalId: string }
   | { readonly kind: 'fallback'; readonly externalId: string }
   | { readonly kind: 'fallback'; readonly userId: string }
@@ -459,7 +460,7 @@ export interface PhoneCallNotPlanned {
   readonly reason: PhoneCallNotPlannedReason
 }
 
-/** Where an answer came from. `voice_call` is an answer given on a phone call. */
+/** Where an answer came from. `voice_call` is an answer given on a phone call. `partner_app` is an answer your server sent with `decisions.answer()` (2.23.0 or later). */
 export type DecisionAnswerSource =
   | 'dashboard'
   | 'mobile_app'
@@ -474,6 +475,8 @@ export type DecisionAnswerSource =
   | 'sandbox'
   | 'telegram'
   | 'teams'
+  | 'windows_app'
+  | 'partner_app'
 
 export interface DecisionMediaReference {
   readonly id: string
@@ -597,7 +600,7 @@ export interface Decision {
   readonly note?: string | null
   /** The fallback person planned for this decision and where it stands. 2.18.0 or later. */
   readonly fallback?: PlannedDecisionFallback
-  /** Who answered, on an answered decision for one end user. Absent when Pushary did not see which person answered. 2.18.0 or later. */
+  /** Who answered, on an answered decision for one end user. Absent when Pushary did not see which person answered. 2.18.0 or later. `partner_user` (2.23.0 or later) repeats the `answeredBy` your server passed to `decisions.answer()`: your claim, recorded and not checked. */
   readonly answeredBy?: DecisionAnsweredBy
   /** Can be present on a `get` with `wait` that returns `cancelled` because the agent was stopped: end the turn. */
   readonly handoffAction?: 'stop'
@@ -634,6 +637,11 @@ export interface DecisionListOptions {
 export interface DecisionList {
   readonly decisions: readonly ListedDecision[]
   readonly nextCursor: string | null
+}
+
+export interface DecisionAnswerOptions {
+  /** Your own id for the signed-in user who chose the answer in your app. 1 to 64 characters, no slash, no control characters, no leading or trailing spaces. Send an id, not an email address. 2.23.0 or later. */
+  readonly answeredBy?: string
 }
 
 export interface DecisionAnswerResult {

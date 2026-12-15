@@ -6,6 +6,7 @@ import type {
   Decision,
   DecisionList,
   DecisionListOptions,
+  DecisionAnswerOptions,
   DecisionAnswerResult,
   CancelDecisionResult,
   WebhookSecret,
@@ -27,6 +28,9 @@ import {
   isTransientPollFailure,
   pendingPollDelayMs,
 } from '../decision-polling'
+
+const answerBodyOf = (answer: string, options: DecisionAnswerOptions | undefined): Readonly<Record<string, string>> =>
+  options?.answeredBy === undefined ? { answer } : { answer, answeredBy: options.answeredBy }
 
 // A single long-poll window. The server clamps GET ?wait to 55s, so ask() loops
 // windows of this size until the decision resolves or the caller deadline passes.
@@ -59,7 +63,8 @@ export interface DecisionsResource {
   // operation id) only when you WANT a retried call to dedupe.
   readonly ask: (data: AskDecision) => Promise<AskResult>
   // Relay the end-user's answer from your own authenticated app (delegated auth).
-  readonly answer: (id: string, answer: string) => Promise<DecisionAnswerResult>
+  // Pass answeredBy with your own user id to record who chose it.
+  readonly answer: (id: string, answer: string, options?: DecisionAnswerOptions) => Promise<DecisionAnswerResult>
   readonly cancel: (id: string, options?: DecisionRequestOptions) => Promise<CancelDecisionResult>
   // Your webhook signing secret (created on first call). Verify callbacks with
   // verifyWebhookSignature(rawBody, header, secret).
@@ -184,8 +189,8 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
     list: (opts?: DecisionListOptions) =>
       request<DecisionList>('GET', '/decisions', opts ? { ...opts } : undefined),
     ask,
-    answer: (id: string, answer: string) =>
-      request<DecisionAnswerResult>('POST', `/decisions/${id}`, { answer }),
+    answer: (id: string, answer: string, options?: DecisionAnswerOptions) =>
+      request<DecisionAnswerResult>('POST', `/decisions/${id}`, answerBodyOf(answer, options)),
     cancel: (id: string, options?: DecisionRequestOptions) => request<CancelDecisionResult>('DELETE', `/decisions/${id}`, undefined, options),
     getWebhookSecret: () => request<WebhookSecret>('GET', '/webhook-secret'),
     rotateWebhookSecret: () => request<WebhookSecret>('POST', '/webhook-secret'),
