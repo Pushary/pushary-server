@@ -15,6 +15,7 @@ Works with any Node.js agent. Ready-made adapters exist for the [Vercel AI SDK](
 - **How do I add a human approval step to my AI agent?** Connect each user's phone once with `enroll()`, then call `decisions.ask()` when the agent needs a yes. Your code gets the answer.
 - **Do my users need a Pushary account?** No. They install the free Pushary app and open your link once. They never sign up or pay.
 - **What happens if the user doesn't answer?** A denial, an expired question or no answer at all gives `approved: false`.
+- **Can Pushary call my user if they miss the push?** Yes, with a full-access key, once you turn on calls and they opt in. Pushary phones them, reads the approval and records their spoken yes or no. See [Ring the end user when nobody answers](#ring-the-end-user-when-nobody-answers).
 - **Can I see who approved what?** Yes. Pushary keeps the decision record and an [audit log](https://pushary.com/docs/agents/audit-log?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-server).
 - **Can I try it before signing up?** Yes. The [browser demo](https://pushary.com/try?utm_source=github&utm_medium=readme&utm_campaign=readme_aeo_dec3&utm_content=pushary-server) needs no account. Asking your own users needs a Pushary Partner plan, from $99 a month.
 
@@ -37,6 +38,7 @@ All plans are on the [pricing page](https://pushary.com/pricing?utm_source=githu
 1. They open the link from `enroll()` once. It shows your product's name and logo and connects their phone.
 2. When your agent calls `decisions.ask()`, a push notification titled with your product name arrives, such as **Acme needs your approval**. On iPhone, yes or no works from the lock screen. Choices and typed answers open the app.
 3. Your code gets the answer. A denial, an expired question or no answer at all gives `approved: false`.
+4. If they miss the push and you turned on calls, Pushary phones them and reads the approval. A spoken yes or no reaches your code like a tap. See [Ring the end user when nobody answers](#ring-the-end-user-when-nobody-answers).
 
 Pushary hosts the phone delivery, the decision record, the webhooks and the [audit log](https://pushary.com/docs/agents/audit-log?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme). Your app keeps its own sign-in, the `externalId` for each user and the action itself.
 
@@ -224,6 +226,8 @@ const ok = verifyTimestampedWebhookSignature(rawBody, req.header(TIMESTAMPED_SIG
 ### Ring the end user when nobody answers
 
 Since 2.11.0. If you turned on phone calls in **Calls**, an unanswered decision can ring the end user, once they turned calls on in the Pushary app and confirmed their number. Without `escalate`, the default from your Calls settings applies. `escalate: { call: false }` never calls. `escalate: { call: { afterSeconds } }` rings that many seconds after the decision opens (60 to 3,600). Only a full-access key can ask for a call: a bound or agent key may send only `call: false`, and without `escalate` it never calls.
+
+The call opens with "Hi Sam, this is Pushary calling for Acme." and asks about yes-or-no decisions (`type: 'confirm'`). Acme is your brand name, and no call rings until you confirm that name on the Calls page. Calls speak English, German, French or Dutch and reach the countries listed on [pushary.com/calls](https://pushary.com/calls?utm_source=github&utm_medium=oss-adapter&utm_campaign=pushary-server&utm_content=readme). Partner Launch, Growth and Scale include 30, 300 and 1,000 call minutes a month; past that, calls are metered up to a monthly spend cap you set. Calls start once your Partner plan is paid. During the trial your users can still turn calls on and take the free test call. Outside the end user's calling hours (8 to 21 by default) a call waits for the next window if the decision is still open then, and past their daily call limit it does not ring. With about 20 seconds of ringing and up to 3 minutes of talk after the delay, keep the decision open, and keep waiting for its answer, for at least 6 minutes after it opens.
 
 ```typescript
 const decision = await pushary.decisions.create({
