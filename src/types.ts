@@ -249,6 +249,9 @@ export type DecisionType = 'confirm' | 'select' | 'input'
 
 export type DecisionStatus = 'pending' | 'answered' | 'expired' | 'cancelled'
 
+/** Who a decision is for: your own team (`operator`) or one of your customers (`end_user`). 2.25.0 or later. */
+export type DecisionAudience = 'operator' | 'end_user'
+
 /**
  * What `decisions.create()` and `decisions.ask()` can report.
  *
@@ -518,6 +521,8 @@ export interface CreateDecision extends DecisionSubject {
   readonly type?: DecisionType
   readonly options?: readonly string[]
   readonly externalId?: string
+  /** Who the decision is for. Sorts it into the dashboard's views. Left out, it reads back as `operator` without an `externalId` and `end_user` with one. Any other value is refused with `invalid_audience`. 2.25.0 or later. */
+  readonly audience?: DecisionAudience
   // Approver's email. When set and the partner has connected Slack, the approval is
   // DM'd to that specific person (resolved in the workspace) instead of the shared
   // channel. Also usable as a delivery hint for other channels.
@@ -609,6 +614,8 @@ export interface Decision {
   readonly hint?: string
   /** Signed links to the attached images and video while the decision is pending or answered and the files have not expired. Bearer links: keep them out of logs. 2.21.0 or later. */
   readonly media?: DecisionMedia
+  /** Who the decision is for, as sent at create, or derived from `externalId` when it was not. Absent from servers before 2.25.0, and in the rare case the server holds only its short-lived cache of the decision. */
+  readonly audience?: DecisionAudience
 }
 
 export interface ListedDecision {
@@ -626,6 +633,8 @@ export interface ListedDecision {
   readonly toolTarget: string | null
   readonly autoResolved: boolean
   readonly decisionOrigin: string | null
+  /** Who the decision is for. Absent from servers before 2.25.0. */
+  readonly audience?: DecisionAudience
 }
 
 export interface DecisionListOptions {

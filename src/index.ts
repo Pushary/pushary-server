@@ -32,6 +32,7 @@ export type {
   DecisionRequestOptions,
   DecisionType,
   DecisionStatus,
+  DecisionAudience,
   CreatedDecisionStatus,
   DecisionSubject,
   DecisionDeliverability,
