@@ -485,6 +485,8 @@ export interface DecisionMediaReference {
 
 export type AskImageReference = DecisionMediaReference
 
+export type AskAttachmentReference = DecisionMediaReference
+
 export type DecisionMediaContentType = 'image/png' | 'image/jpeg' | 'image/webp' | 'video/mp4' | 'video/webm' | 'video/quicktime'
 
 export interface DecisionMediaUploadRequest {

@@ -94,6 +94,20 @@ it('uploads an ask screenshot through the ask images reservation route', async (
   expect(fetch.mock.calls[1]?.[1].headers).toEqual({ 'content-type': 'image/png' })
 })
 
+it('uploads an ask video or file through the ask attachments reservation route', async () => {
+  const pdf = new Blob(['%PDF-1.7 contract body'], { type: 'application/pdf' })
+  const fetch = vi.fn(async (url: string, _init: RequestInit) =>
+    url === R2_URL ? new Response(null, { status: 200 }) : Response.json({ id: 'file-1', url: R2_URL, headers: { 'content-type': 'application/pdf', 'content-length': '22' }, kind: 'file' }))
+  vi.stubGlobal('fetch', fetch)
+
+  const reference = await client().askAttachments.upload(pdf, 'Contract')
+
+  expect(reference).toEqual({ id: 'file-1', label: 'Contract' })
+  expect(fetch.mock.calls[0]?.[0]).toBe('https://pushary.com/api/v1/server/ask/attachments')
+  expect(JSON.parse(String(fetch.mock.calls[0]?.[1].body))).toEqual({ contentType: 'application/pdf', bytes: 22 })
+  expect(fetch.mock.calls[1]?.[1].headers).toEqual({ 'content-type': 'application/pdf' })
+})
+
 it('sends images and video on decision create', async () => {
   const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ decisionId: 'd1', status: 'pending', answered: false }))
   vi.stubGlobal('fetch', fetch)

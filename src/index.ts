@@ -79,6 +79,7 @@ export type {
   DecisionMediaUploadTicket,
   DecisionMediaKind,
   AskImageReference,
+  AskAttachmentReference,
   DecisionMediaLink,
   DecisionMedia,
   DecisionReachability,
@@ -127,6 +128,7 @@ export type { NotificationsResource } from './resources/notifications'
 export type { FlowsResource } from './resources/flows'
 export type { DecisionsResource } from './resources/decisions'
 export type { AskImagesResource } from './resources/ask-images'
+export type { AskAttachmentsResource } from './resources/ask-attachments'
 export { MEDIA_UPLOAD_FAILED, MEDIA_UPLOAD_TICKET_INVALID } from './media-upload'
 export type { KeysResource } from './resources/keys'
 export type { EndUsersResource } from './resources/end-users'
