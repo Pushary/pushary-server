@@ -417,6 +417,22 @@ export type DecisionFallback =
   | { readonly externalId: string; readonly team?: never; readonly afterSeconds?: number }
   | { readonly team: DecisionFallbackTeam; readonly externalId?: never; readonly afterSeconds?: number }
 
+/**
+ * Send the end user the same push once more after `afterSeconds` (at least 60,
+ * less than the answer time) if the decision is still waiting. Needs `externalId`.
+ * An answered, cancelled or expired decision is never reminded, and no answer
+ * still counts as no. 2.26.0 or later.
+ */
+export interface DecisionRemind {
+  readonly afterSeconds: number
+}
+
+/** Present when the end user will be reminded if the decision is still waiting. 2.26.0 or later. */
+export interface PlannedDecisionReminder {
+  readonly sendsAt: string
+  readonly afterSeconds: number
+}
+
 export type DecisionFallbackStatus = 'scheduled' | 'sent' | 'fallback_undeliverable'
 
 export type PlannedDecisionFallback = {
@@ -545,6 +561,7 @@ export interface CreateDecision extends DecisionSubject {
   readonly sandboxOutcome?: SandboxOutcome
   readonly escalate?: DecisionEscalate
   readonly fallback?: DecisionFallback
+  readonly remind?: DecisionRemind
   /** Up to two images from `decisions.uploadMedia`. Partner plan. 2.21.0 or later. */
   readonly images?: readonly DecisionMediaReference[]
   /** One video from `decisions.uploadMedia`. Partner plan. 2.21.0 or later. */
@@ -585,6 +602,8 @@ export interface DecisionResult extends DecisionReachability {
   readonly fallback?: PlannedDecisionFallback
   /** Present on a sandbox key when a fallback would have been planned. */
   readonly fallbackNotPlanned?: { readonly reason: 'sandbox' }
+  /** Present when the end user will be reminded if the decision is still waiting. */
+  readonly reminder?: PlannedDecisionReminder
 }
 
 export interface Decision {
@@ -784,6 +803,7 @@ export interface AskDecision extends DecisionSubject {
   readonly approvalUrl?: boolean
   readonly escalate?: DecisionEscalate
   readonly fallback?: DecisionFallback
+  readonly remind?: DecisionRemind
   readonly images?: readonly DecisionMediaReference[]
   readonly video?: DecisionMediaReference
   // Total create-and-poll budget before returning (default 55_000ms,

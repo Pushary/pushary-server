@@ -264,6 +264,19 @@ A team target looks like `{ team: { targetKind: 'role', targetRole: 'admin' } }`
 
 Since 2.19.0 the adapter kernel in `@pushary/server/adapters` takes `fallback` in `PusharyAdapterConfig` and `PusharyGateConfig`, so every framework adapter built on it can send one.
 
+### Remind the end user once before the decision expires
+
+Since 2.26.0. `remind` sends the end user the same push once more after `afterSeconds` (at least 60, less than the answer time) if the decision is still waiting. It needs `externalId`. An answered, cancelled or expired decision is never reminded, and no answer still counts as no. The result carries `reminder` with `sendsAt` and `afterSeconds`. If the first push goes out after `sendsAt`, no reminder is sent.
+
+```typescript
+const decision = await pushary.decisions.create({
+  question: 'Send 38 follow-up emails?',
+  externalId: 'user_42',
+  expiresInSeconds: 3600,
+  remind: { afterSeconds: 600 },
+})
+```
+
 ### Confirm the device before it gets decisions
 
 A connect link can be forwarded, and the first device to open it is connected. To check who connected before any decision reaches them, ask for confirmation:
