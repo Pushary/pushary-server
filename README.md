@@ -266,7 +266,7 @@ Since 2.19.0 the adapter kernel in `@pushary/server/adapters` takes `fallback` i
 
 ### Remind the end user once before the decision expires
 
-Since 2.26.0. `remind` sends the end user the same push once more after `afterSeconds` (at least 60, less than the answer time) if the decision is still waiting. It needs `externalId`. An answered, cancelled or expired decision is never reminded, and no answer still counts as no. The result carries `reminder` with `sendsAt` and `afterSeconds`. If the first push goes out after `sendsAt`, no reminder is sent.
+Since 2.26.0. `remind` sends the end user the same push once more after `afterSeconds` (at least 60, less than the answer time) if the decision is still waiting. It needs `externalId`. An answered, cancelled or expired decision is never reminded, and no answer still counts as no. The result carries `reminder` with `sendsAt` and `afterSeconds`. Only a phone is reminded: if the first push went to Slack or email, or was queued after `sendsAt`, no reminder is sent.
 
 ```typescript
 const decision = await pushary.decisions.create({

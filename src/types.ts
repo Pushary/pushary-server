@@ -602,7 +602,7 @@ export interface DecisionResult extends DecisionReachability {
   readonly fallback?: PlannedDecisionFallback
   /** Present on a sandbox key when a fallback would have been planned. */
   readonly fallbackNotPlanned?: { readonly reason: 'sandbox' }
-  /** Present when the end user will be reminded if the decision is still waiting. */
+  /** The planned reminder. It is sent only if the first push to a phone was queued before `sendsAt` and the decision is still waiting. */
   readonly reminder?: PlannedDecisionReminder
 }
 
