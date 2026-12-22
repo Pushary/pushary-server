@@ -532,6 +532,11 @@ export interface DecisionMedia {
   readonly video?: DecisionMediaLink
 }
 
+export interface DecisionGroup {
+  readonly id: string
+  readonly summary: string
+}
+
 export interface CreateDecision extends DecisionSubject {
   readonly question: string
   readonly type?: DecisionType
@@ -561,6 +566,7 @@ export interface CreateDecision extends DecisionSubject {
   readonly sandboxOutcome?: SandboxOutcome
   readonly escalate?: DecisionEscalate
   readonly fallback?: DecisionFallback
+  readonly group?: DecisionGroup
   readonly remind?: DecisionRemind
   /** Up to two images from `decisions.uploadMedia`. Partner plan. 2.21.0 or later. */
   readonly images?: readonly DecisionMediaReference[]
@@ -803,6 +809,7 @@ export interface AskDecision extends DecisionSubject {
   readonly approvalUrl?: boolean
   readonly escalate?: DecisionEscalate
   readonly fallback?: DecisionFallback
+  readonly group?: DecisionGroup
   readonly remind?: DecisionRemind
   readonly images?: readonly DecisionMediaReference[]
   readonly video?: DecisionMediaReference

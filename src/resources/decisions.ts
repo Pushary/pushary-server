@@ -120,6 +120,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
         sandboxOutcome: data.sandboxOutcome,
         escalate: data.escalate,
         fallback: data.fallback,
+        group: data.group,
         remind: data.remind,
         images: data.images,
         video: data.video,

@@ -277,6 +277,21 @@ const decision = await pushary.decisions.create({
 })
 ```
 
+### Ask about a whole batch with one notification
+
+Since 2.27.0. Give every decision in a batch the same `group` and `externalId`, and the end user gets one push that opens a list, with Approve and Deny on each yes or no row. Tapping a row opens that request in full. Each decision keeps its own answer and webhook, and there is no approve all. Decisions join for ten minutes while the first is still pending. Needs a Partner Launch, Growth or Scale plan. Not with `remind`, `escalate` or `fallback`.
+
+```typescript
+const group = { id: 'run-7', summary: `Send ${drafts.length} follow-up emails` }
+const decisions = await Promise.all(drafts.map((draft) => pushary.decisions.create({
+  question: `Send to ${draft.to}?`,
+  context: draft.body,
+  externalId: 'user_42',
+  group,
+  idempotencyKey: `run-7:${draft.id}`,
+})))
+```
+
 ### Confirm the device before it gets decisions
 
 A connect link can be forwarded, and the first device to open it is connected. To check who connected before any decision reaches them, ask for confirmation:

@@ -46,6 +46,7 @@ export type {
   DecisionEscalate,
   DecisionFallback,
   DecisionFallbackTeam,
+  DecisionGroup,
   DecisionRemind,
   PlannedDecisionReminder,
   DecisionFallbackStatus,
