@@ -279,7 +279,7 @@ const decision = await pushary.decisions.create({
 
 ### Ask about a whole batch with one notification
 
-Since 2.27.0. Give every decision in a batch the same `group` and `externalId`, and the end user gets one push that opens a list, with Approve and Deny on each yes or no row. Tapping a row opens that request in full. A request with a `presentation`, picture or video has to be opened before it can be answered. Each decision keeps its own answer and webhook, and there is no approve all. Decisions join for ten minutes while the first is still pending. Needs a Partner Launch, Growth or Scale plan. Not with `remind`, `escalate` or `fallback`.
+Since 2.27.0. Give every decision in a batch the same `group` and `externalId`, and the end user gets one push that opens a list, with Approve and Deny on each yes or no row. Tapping a row opens that request in full. A request with a `presentation`, picture or video has to be opened before it can be answered. Each decision keeps its own answer and webhook, and there is no approve all. Decisions join for ten minutes while the first is still pending. Needs a Partner Launch, Growth or Scale plan. A sandbox key accepts `group` on any plan and runs the same checks, but sends no push and opens no list. Not with `remind`, `escalate` or `fallback`.
 
 ```typescript
 const group = { id: 'run-7', summary: `Send ${drafts.length} follow-up emails` }
