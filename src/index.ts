@@ -43,6 +43,21 @@ export type {
   EndUserMessageInput,
   EndUserMessageOptions,
   EndUserMessageResult,
+  EndUserRecordListOptions,
+  EndUserLeadField,
+  EndUserLeadInput,
+  EndUserLead,
+  EndUserLeadResult,
+  EndUserLeadList,
+  EndUserLeadRemoval,
+  EndUserCreativeInput,
+  EndUserCreativeAnswer,
+  EndUserCreativeStatus,
+  EndUserCreativeFile,
+  EndUserCreative,
+  EndUserCreativeResult,
+  EndUserCreativeList,
+  EndUserCreativeWithdrawal,
   DecisionEscalate,
   DecisionFallback,
   DecisionFallbackTeam,
@@ -100,6 +115,8 @@ export type {
   EnrollmentEvent,
   EnrollmentConnectedEvent,
   ConnectionEvent,
+  CreativeAnsweredEvent,
+  DecisionExpiredEvent,
   WebhookSecret,
   EnrollResult,
   EnrollOptions,
@@ -135,7 +152,7 @@ export type { AskImagesResource } from './resources/ask-images'
 export type { AskAttachmentsResource } from './resources/ask-attachments'
 export { MEDIA_UPLOAD_FAILED, MEDIA_UPLOAD_TICKET_INVALID } from './media-upload'
 export type { KeysResource } from './resources/keys'
-export type { EndUsersResource } from './resources/end-users'
+export type { EndUsersResource, EndUserLeadsResource, EndUserCreativesResource } from './resources/end-users'
 export type { AuthorizationRulesResource } from './resources/authorization-rules'
 export type { RemindersResource, ScheduleReminder, Reminder, ReminderResult } from './resources/reminders'
 
@@ -145,6 +162,8 @@ export {
   parseDecisionCallback,
   parseEnrollmentEvent,
   parseConnectionEvent,
+  parseCreativeAnsweredEvent,
+  parseDecisionExpiredEvent,
   SIGNATURE_HEADER,
   TIMESTAMPED_SIGNATURE_HEADER,
   DEFAULT_SIGNATURE_TOLERANCE_SECONDS,

@@ -115,6 +115,7 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
         poweredBy: data.poweredBy,
         callbackUrl: data.callbackUrl,
         requireReachable: data.requireReachable,
+        requireDeviceUnlock: data.requireDeviceUnlock,
         // Read only by a key issued on your workspace's sandbox site, where the
         // simulator answers instead of a person. Ignored in production.
         sandboxOutcome: data.sandboxOutcome,
@@ -176,6 +177,8 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
         reachable: created.reachable,
         reachableChannels: created.reachableChannels,
         deviceCount: created.deviceCount,
+        requireDeviceUnlock: created.requireDeviceUnlock,
+        deviceUnlockReady: created.deviceUnlockReady,
         ...(created.approvalUrl ? { approvalUrl: created.approvalUrl } : {}),
       }
     } finally {

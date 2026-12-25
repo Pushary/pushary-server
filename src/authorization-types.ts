@@ -85,6 +85,8 @@ export interface AuthorizationRuleApprovalTiming {
   readonly fallbackAfterSeconds?: number
   /** Who to ask when the end user has not answered. Needs fallbackAfterSeconds. */
   readonly fallbackTeam?: DecisionFallbackTeam
+  /** Ask for Face ID, a fingerprint or the passcode in the Pushary app before a yes counts. Not with callAfterSeconds or fallbackTeam. */
+  readonly requireDeviceUnlock?: boolean
 }
 
 export interface CreateAuthorizationRule extends AuthorizationRuleApprovalTiming {
@@ -120,6 +122,7 @@ export type UpdateAuthorizationRule =
       readonly callAfterSeconds?: never
       readonly fallbackAfterSeconds?: never
       readonly fallbackTeam?: never
+      readonly requireDeviceUnlock?: never
       readonly description?: string | null
       readonly enabled?: boolean
     }
@@ -192,7 +195,7 @@ export type AuthorizationAuthority =
     }
 
 /** Why a consume was refused. Every branch is a refusal; none of them means allowed. */
-export type PermitRefusal = 'not_authorized' | 'action_mismatch' | 'expired' | 'already_consumed'
+export type PermitRefusal = 'not_authorized' | 'action_mismatch' | 'expired' | 'already_consumed' | 'stopped'
 
 export type PermitExecutionState = 'running' | 'succeeded' | 'failed'
 

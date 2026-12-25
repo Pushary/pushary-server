@@ -1,7 +1,7 @@
 import { createHmac } from 'crypto'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPusharyServer } from './client'
-import { verifyTimestampedWebhookSignature, verifyWebhookSignature } from './webhook'
+import { parseConnectionEvent, parseCreativeAnsweredEvent, parseDecisionCallback, parseDecisionExpiredEvent, verifyTimestampedWebhookSignature, verifyWebhookSignature } from './webhook'
 
 const SECRET = 'whsec_test'
 const BODY = JSON.stringify({ correlationId: 'decision-1', answer: 'yes', value: 'yes', answeredAt: '2026-12-03T10:00:00Z' })
@@ -101,4 +101,32 @@ it('sends the same enroll body as before when no options are given, and the opti
   expect(fetch).toHaveBeenNthCalledWith(2, 'https://pushary.com/api/v1/server/enroll', expect.objectContaining({ method: 'POST', body: JSON.stringify({ externalId: 'customer-1', expiresInSeconds: 600, confirmDevice: true }) }))
   expect(fetch).toHaveBeenNthCalledWith(3, 'https://pushary.com/api/v1/server/end-users/customer%2F1/devices', expect.objectContaining({ method: 'GET' }))
   expect(fetch).toHaveBeenNthCalledWith(4, 'https://pushary.com/api/v1/server/end-users/customer%2F1/devices/device-1/confirm', expect.objectContaining({ method: 'POST', body: undefined }))
+})
+
+const ANSWERED = { event: 'creative.answered', eventId: 'event-1', externalId: 'customer', creativeId: 'post-1', version: 2, answer: 'changes_requested', note: 'Bigger logo', occurredAt: '2026-12-24T10:00:00.000Z' }
+
+it('reads a creative answer and nothing else', () => {
+  expect(parseCreativeAnsweredEvent(JSON.stringify({ ...ANSWERED, addedLater: true }))).toEqual(ANSWERED)
+  expect(parseCreativeAnsweredEvent(JSON.stringify({ ...ANSWERED, answer: 'approved', note: null }))).toEqual({ ...ANSWERED, answer: 'approved', note: null })
+  expect(parseConnectionEvent(JSON.stringify(ANSWERED))).toBeNull()
+  expect(parseCreativeAnsweredEvent(JSON.stringify({ ...ANSWERED, event: 'enrollment.connected' }))).toBeNull()
+})
+
+it('never reads an unknown or broken answer as an approval', () => {
+  for (const broken of [{ answer: 'yes' }, { answer: undefined }, { version: '2' }, { version: 0 }, { externalId: '' }, { creativeId: undefined }, { eventId: 7 }, { occurredAt: null }]) {
+    expect(parseCreativeAnsweredEvent(JSON.stringify({ ...ANSWERED, ...broken }))).toBeNull()
+  }
+  for (const body of ['', 'null', '[]', '"creative.answered"', '{']) expect(parseCreativeAnsweredEvent(body)).toBeNull()
+})
+
+const EXPIRED = { event: 'decision.expired', eventId: 'evt_expired_d-1', decisionId: 'd-1', externalId: 'user-1', occurredAt: '2026-12-25T20:00:00.000Z' }
+
+it('reads an expired question, and no other reader takes it for an answer', () => {
+  expect(parseDecisionExpiredEvent(JSON.stringify(EXPIRED))).toEqual(EXPIRED)
+  expect(parseDecisionCallback(JSON.stringify(EXPIRED))).toBeNull()
+  expect(parseConnectionEvent(JSON.stringify(EXPIRED))).toBeNull()
+  expect(parseDecisionExpiredEvent(BODY)).toBeNull()
+  for (const field of ['event', 'eventId', 'decisionId', 'externalId', 'occurredAt']) {
+    expect(parseDecisionExpiredEvent(JSON.stringify({ ...EXPIRED, [field]: undefined }))).toBeNull()
+  }
 })

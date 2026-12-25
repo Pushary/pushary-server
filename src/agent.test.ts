@@ -194,6 +194,8 @@ describe('decisions reachability (§8.2)', () => {
           reachable: true,
           reachableChannels: 2,
           deviceCount: 3,
+          requireDeviceUnlock: true,
+          deviceUnlockReady: false,
         },
       }),
     ])
@@ -207,6 +209,15 @@ describe('decisions reachability (§8.2)', () => {
     expect(r.reachable).toBe(true)
     expect(r.reachableChannels).toBe(2)
     expect(r.deviceCount).toBe(3)
+    expect([r.requireDeviceUnlock, r.deviceUnlockReady]).toEqual([true, false])
+  })
+
+  it('forwards requireDeviceUnlock from an ask and from a create', async () => {
+    const answered = () => ({ json: { decisionId: 'd1', status: 'answered', answered: true, value: 'yes', type: 'confirm' } })
+    const calls = installFetch([answered, answered])
+    await px().decisions.ask({ question: 'q', externalId: 'u', requireDeviceUnlock: true, timeoutMs: 0 })
+    await px().decisions.create({ question: 'q', externalId: 'u', requireDeviceUnlock: true })
+    expect(calls.map((call) => call.body?.requireDeviceUnlock)).toEqual([true, true])
   })
 
   it('create passes requireReachable straight through', async () => {

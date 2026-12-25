@@ -274,16 +274,28 @@ export const UNCONFIRMED_PERMIT =
 const REFUSED_REPLAY =
   'This authorization was already used. The action has run once and must not run again.'
 
+const REFUSED_STOPPED =
+  'This agent was stopped in Pushary, so this action was not run. Stop what you are doing and end your turn.'
+
 /**
  * A refused permit, as the model reads it.
  *
  * `already_consumed` is worded to stop the caller rather than to invite a retry,
  * because a retry is the failure: something already ran this action once, and
- * the agent reading this cannot see that from its own state.
+ * the agent reading this cannot see that from its own state. `stopped` ends the
+ * turn: asking again is what the stop is there to prevent.
  */
 export const refusedPermit = (
   refused: Extract<ConsumeAuthorizationResult, { consumed: false }>,
-): string => (refused.refusal === 'already_consumed' ? REFUSED_REPLAY : `${refused.reason} Do not retry the same action.`)
+): string => {
+  switch (refused.refusal) {
+    case 'already_consumed': return REFUSED_REPLAY
+    case 'stopped': return REFUSED_STOPPED
+    case 'not_authorized':
+    case 'action_mismatch':
+    case 'expired': return `${refused.reason} Do not retry the same action.`
+  }
+}
 
 /**
  * A policy denial, as the model reads it. The server already words the reason

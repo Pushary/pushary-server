@@ -104,6 +104,24 @@ describe('a create the kill switch refused', () => {
   })
 })
 
+describe('an authorization consumed after the agent was stopped', () => {
+  const REFUSED = { error: STOPPED.hint, refusal: 'stopped', stopped: true, handoffAction: 'stop' }
+
+  it('comes back as a refusal the caller can branch on, not as a thrown error', async () => {
+    vi.stubGlobal('fetch', async () => Response.json(REFUSED, { status: 409 }))
+    expect(await client().consumeAuthorization({ authorizationId: 'authz_1', toolName: 'refund.create' })).toEqual({
+      consumed: false,
+      refusal: 'stopped',
+      reason: STOPPED.hint,
+    })
+  })
+
+  it('still throws on a refusal this version does not know', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ ...REFUSED, refusal: 'something_new' }, { status: 409 }))
+    await expect(client().consumeAuthorization({ authorizationId: 'authz_1', toolName: 'refund.create' })).rejects.toThrow(STOPPED.hint)
+  })
+})
+
 describe('a decision that was open when the agent was stopped', () => {
   it('carries the stop handoff on a get that waits', async () => {
     const cancelled = { ...STOPPED, decisionId: 'd1', status: 'cancelled', value: null }

@@ -598,6 +598,30 @@ describe('protect', () => {
     expect(outcome.ok ? '' : outcome.reason).toContain('does not match')
   })
 
+  it('tells an agent stopped after the approval to end its turn, not to ask again', async () => {
+    const calls = installFetch([
+      routed(
+        evaluated({ verdict: 'allow', policy: 'refund.create', authorizationId: 'authz_1' }),
+        ask({}),
+        new Fails(409, {
+          error: 'The user stopped this agent. End your turn.',
+          refusal: 'stopped',
+          stopped: true,
+          handoffAction: 'stop',
+        }),
+      ),
+    ])
+    const protect = kernel.protect({ ...CONFIG, timeoutMs: 0 })
+    let ran = 0
+    const outcome = await protect({ ...ACTION, run: async () => { ran += 1; return null } })
+    expect(ran).toBe(0)
+    expect(outcome).toEqual({
+      ok: false,
+      reason: 'This agent was stopped in Pushary, so this action was not run. Stop what you are doing and end your turn.',
+    })
+    expect(calls.filter(isReceipt)).toHaveLength(0)
+  })
+
   it('does not run the action when the permit could not be confirmed', async () => {
     // A transport failure is not a refusal, and it is not permission either. The
     // only safe answer is not to run: an unissued refund can be asked for again.

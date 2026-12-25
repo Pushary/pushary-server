@@ -14,6 +14,7 @@ const REFUSALS: readonly PermitRefusal[] = [
   'action_mismatch',
   'expired',
   'already_consumed',
+  'stopped',
 ]
 
 const EXECUTION_STATES: readonly PermitExecutionState[] = ['running', 'succeeded', 'failed']

@@ -1,5 +1,8 @@
 import { createHmac, timingSafeEqual } from 'crypto'
-import type { ConnectionEvent, DecisionAnsweredBy, DecisionAnswerSource, DecisionCallback, DecisionType, EnrollmentEvent } from './types'
+import type {
+  ConnectionEvent, CreativeAnsweredEvent, DecisionAnsweredBy, DecisionAnswerSource, DecisionCallback, DecisionExpiredEvent, DecisionType,
+  EndUserCreativeAnswer, EnrollmentEvent,
+} from './types'
 
 // The header carrying the HMAC-SHA256 signature of the raw callback body. It
 // carries no timestamp, so a captured callback can be replayed: prefer
@@ -215,4 +218,43 @@ export const parseConnectionEvent = (rawBody: string): ConnectionEvent | null =>
   if (!body || textField(body, 'event') !== ENROLLMENT_CONNECTED) return parseEnrollmentEvent(rawBody)
   const fields = connectionEventFieldsOf(body)
   return fields ? { event: ENROLLMENT_CONNECTED, ...fields } : null
+}
+
+const CREATIVE_ANSWERED = 'creative.answered'
+const CREATIVE_ANSWERS: readonly EndUserCreativeAnswer[] = ['approved', 'changes_requested']
+
+const creativeAnswerOf = (body: object): EndUserCreativeAnswer | null => {
+  const answer = textField(body, 'answer')
+  return CREATIVE_ANSWERS.find(known => known === answer) ?? null
+}
+
+const creativeVersionOf = (body: object): number | null => {
+  const version: unknown = Reflect.get(body, 'version')
+  return typeof version === 'number' && Number.isInteger(version) && version > 0 ? version : null
+}
+
+export const parseCreativeAnsweredEvent = (rawBody: string): CreativeAnsweredEvent | null => {
+  const body = jsonObjectOf(rawBody)
+  if (!body || textField(body, 'event') !== CREATIVE_ANSWERED) return null
+  const eventId = textField(body, 'eventId')
+  const externalId = textField(body, 'externalId')
+  const creativeId = textField(body, 'creativeId')
+  const occurredAt = textField(body, 'occurredAt')
+  const version = creativeVersionOf(body)
+  const answer = creativeAnswerOf(body)
+  if (!eventId || !externalId || !creativeId || !occurredAt || version === null || answer === null) return null
+  return { event: CREATIVE_ANSWERED, eventId, externalId, creativeId, version, answer, note: textField(body, 'note'), occurredAt }
+}
+
+const DECISION_EXPIRED = 'decision.expired'
+
+export const parseDecisionExpiredEvent = (rawBody: string): DecisionExpiredEvent | null => {
+  const body = jsonObjectOf(rawBody)
+  if (!body || textField(body, 'event') !== DECISION_EXPIRED) return null
+  const eventId = textField(body, 'eventId')
+  const decisionId = textField(body, 'decisionId')
+  const externalId = textField(body, 'externalId')
+  const occurredAt = textField(body, 'occurredAt')
+  if (!eventId || !decisionId || !externalId || !occurredAt) return null
+  return { event: DECISION_EXPIRED, eventId, decisionId, externalId, occurredAt }
 }

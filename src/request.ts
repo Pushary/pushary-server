@@ -1,5 +1,6 @@
 import type { RequestContext, RequestFn } from './types'
 import { PusharyApiError } from './error'
+import { pathThatStaysPut } from './request-path'
 import { parseRetryAfterMs } from './retry-after'
 
 const buildUrl = (baseUrl: string, path: string, params?: Record<string, unknown>): string => {
@@ -47,9 +48,10 @@ const handleResponse = async <T>(response: Response): Promise<T> => {
 export const createRequest = (ctx: RequestContext): RequestFn =>
   async <T>(method: string, path: string, body?: unknown, options?: { readonly signal?: AbortSignal; readonly headers?: Readonly<Record<string, string>> }): Promise<T> => {
     const isGet = method === 'GET'
+    const checkedPath = pathThatStaysPut(path)
     const url = isGet && body 
-      ? buildUrl(ctx.baseUrl, path, body as Record<string, unknown>)
-      : `${ctx.baseUrl}${path}`
+      ? buildUrl(ctx.baseUrl, checkedPath, body as Record<string, unknown>)
+      : `${ctx.baseUrl}${checkedPath}`
     
     options?.signal?.throwIfAborted()
     const controller = new AbortController()

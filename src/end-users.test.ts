@@ -56,3 +56,59 @@ it('surfaces a rate limited message as a PusharyApiError with its code and retry
   await expect(failure).rejects.toBeInstanceOf(PusharyApiError)
   await expect(failure).rejects.toMatchObject({ status: 429, code: 'end_user_message_rate_limited', retryAfterMs: 60_000 })
 })
+
+const LEAD = { name: 'Ada', company: 'Lovelace, Inc', email: 'ada@example.com', fields: [{ label: 'Budget', value: '5,000' }], notify: true }
+const CREATIVE = { title: 'Launch post', body: 'Two versions', images: [{ id: 'upload-1', label: 'Hero' }], url: 'https://agency.test/post' }
+
+const answering = (body: unknown, status = 200) => {
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json(body, { status }))
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+const requestsOf = (fetch: ReturnType<typeof answering>) =>
+  fetch.mock.calls.map(([url, { method, body }]) => [method, url, typeof body === 'string' ? JSON.parse(body) : undefined])
+
+it('creates or updates a lead with a PUT to your own lead id and passes notify on', async () => {
+  const saved = { lead: { leadId: 'crm/8812', externalId: 'team/42 a', name: 'Ada' }, created: true, changed: true, clientCanSee: true, pushedDevices: 1, metered: true }
+  const fetch = answering(saved, 201)
+  expect(await createPusharyServer({ apiKey: 'pk_test.secret' }).endUsers.leads.upsert('team/42 a', 'crm/8812', LEAD)).toEqual(saved)
+  expect(requestsOf(fetch)).toEqual([['PUT', 'https://pushary.com/api/v1/server/end-users/team%2F42%20a/leads/crm%2F8812', LEAD]])
+})
+
+it('lists leads page by page and removes one', async () => {
+  const page = { leads: [], nextCursor: 'next+page' }
+  const fetch = answering(page)
+  const { leads } = createPusharyServer({ apiKey: 'pk_test.secret' }).endUsers
+  expect(await leads.list('customer')).toEqual(page)
+  await leads.list('customer', { cursor: 'next+page' })
+  await leads.remove('customer', 'crm-1')
+  expect(requestsOf(fetch)).toEqual([
+    ['GET', 'https://pushary.com/api/v1/server/end-users/customer/leads', undefined],
+    ['GET', 'https://pushary.com/api/v1/server/end-users/customer/leads?cursor=next%2Bpage', undefined],
+    ['DELETE', 'https://pushary.com/api/v1/server/end-users/customer/leads/crm-1', undefined],
+  ])
+})
+
+it('asks for a sign-off with a PUT, reads it back without its envelope, lists and withdraws', async () => {
+  const waiting = { creativeId: 'post 1', externalId: 'customer', version: 2, title: 'Launch post', status: 'waiting' }
+  const fetch = answering({ creative: waiting, created: false, changed: true, pushedDevices: 1, metered: true })
+  const { creatives } = createPusharyServer({ apiKey: 'pk_test.secret' }).endUsers
+  expect((await creatives.request('customer', 'post 1', CREATIVE)).creative.version).toBe(2)
+  expect(await creatives.get('customer', 'post 1')).toEqual(waiting)
+  await creatives.list('customer', { cursor: 'c1' })
+  await creatives.withdraw('customer', 'post 1')
+  expect(requestsOf(fetch)).toEqual([
+    ['PUT', 'https://pushary.com/api/v1/server/end-users/customer/creatives/post%201', CREATIVE],
+    ['GET', 'https://pushary.com/api/v1/server/end-users/customer/creatives/post%201', undefined],
+    ['GET', 'https://pushary.com/api/v1/server/end-users/customer/creatives?cursor=c1', undefined],
+    ['DELETE', 'https://pushary.com/api/v1/server/end-users/customer/creatives/post%201', undefined],
+  ])
+})
+
+it('surfaces a refused creative with its code, so the caller can tell a switch from a storage problem', async () => {
+  answering({ error: 'creatives_switched_off', code: 'creatives_switched_off', message: 'Creatives are switched off.' }, 409)
+  const failure = createPusharyServer({ apiKey: 'pk_test.secret' }).endUsers.creatives.request('customer', 'post-1', CREATIVE)
+  await expect(failure).rejects.toBeInstanceOf(PusharyApiError)
+  await expect(failure).rejects.toMatchObject({ status: 409, code: 'creatives_switched_off' })
+})

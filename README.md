@@ -454,6 +454,13 @@ if (event?.event === 'enrollment.connected') await markReachable(event.externalI
 if (event?.event === 'enrollment.disconnected') await markUnreachable(event.externalId, event.channel)
 ```
 
+To learn when a question runs out of time with no answer, turn on **Also send an event when a question expires** under the URL, then use `parseDecisionExpiredEvent(rawBody)` (2.28.0 or later). It returns `decisionId`, `externalId`, `eventId` and `occurredAt`. An expired question is never an approval.
+
+```typescript
+const event = parseDecisionExpiredEvent(rawBody)
+if (event) await markUnanswered(event.eventId, event.decisionId)
+```
+
 ### Send an end user a message
 
 Send one of your end users a plain message, with no question attached, on their phone or Mac. Requires the Partner plan and a live full-access key. Bound keys cannot send messages.
@@ -463,7 +470,58 @@ const sent = await pushary.endUsers.message('user-123', { title: 'Refund sent', 
 // { messageId, externalId, createdAt, idempotent, pushedDevices, metered }
 ```
 
-The title can be up to 120 characters and the body up to 1,000. Each end user receives at most 20 messages an hour. Each message counts as one decision request. A retry with the same `idempotencyKey` and content returns the first message with `idempotent: true` and is not counted again. It is pushed again only if no device received the first push (`pushedDevices: 0`). The message stays in the end user's inbox until your plan's retention ends.
+The title can be up to 120 characters and the body up to 1,000. Each end user receives at most 20 an hour, counted together with lead alerts and creatives. Each message counts as one decision request. A retry with the same `idempotencyKey` and content returns the first message with `idempotent: true` and is not counted again. It is pushed again only if no device received the first push (`pushedDevices: 0`). The message stays in the end user's inbox until your plan's retention ends.
+
+### Show an end user their leads
+
+Needs a version later than 2.27.0, the Partner plan and a live full-access key. Your end user sees their leads in the Pushary phone app once you switch **Leads** on in the dashboard, under Settings, Customer app.
+
+```typescript
+const { lead, clientCanSee } = await pushary.endUsers.leads.upsert('user-123', 'crm-8812', {
+  name: 'Ada Lovelace',
+  company: 'Analytical Engines',
+  email: 'ada@example.com',
+  phone: '+44 20 7946 0958',
+  fields: [{ label: 'Budget', value: '5,000 EUR' }],
+  notify: true,
+})
+
+const { leads, nextCursor } = await pushary.endUsers.leads.list('user-123')
+await pushary.endUsers.leads.remove('user-123', 'crm-8812')
+```
+
+The second argument is your own id for the lead. Sending it again replaces the whole lead, and the same content changes nothing. Only `name` is required. `notify: true` sends one push when the lead is new and counts as one decision request. Without it a lead is free and silent. Each end user can have 1,000 leads. While the switch is off, leads are stored without a push and `clientCanSee` is `false`.
+
+### Ask an end user to sign off a creative
+
+Needs a version later than 2.27.0, the Partner plan, a live full-access key and the **Creatives** switch. The end user approves the creative in the Pushary phone app or writes what to change.
+
+```typescript
+const picture = await pushary.decisions.uploadMedia(file, 'Feed, 1080 x 1080')
+
+const { creative } = await pushary.endUsers.creatives.request('user-123', 'spring-post-1', {
+  title: 'Spring campaign, post 1',
+  body: 'Goes live on Monday at 9:00.',
+  images: [picture],
+  url: 'https://agency.example/previews/spring-1',
+})
+// creative.version is 1 and creative.status is 'waiting'
+
+const { status, version, note } = await pushary.endUsers.creatives.get('user-123', 'spring-post-1')
+await pushary.endUsers.creatives.withdraw('user-123', 'spring-post-1')
+```
+
+New content under the same id makes a new version that waits again. Each version sends one push and counts as one decision request. The same content changes nothing and is free. That includes the files: when you retry, send the upload you already have, because uploading a file again makes it new content. Up to 6 images and one video come from `decisions.uploadMedia`, and stay as long as the creative does.
+
+The answer goes to your events URL. Verify the signature first, as for [disconnect events](#disconnect-events), and publish only the version that was approved:
+
+```typescript
+const event = parseCreativeAnsweredEvent(rawBody)
+// { event: 'creative.answered', eventId, externalId, creativeId, version, answer, note, occurredAt }
+if (event?.answer === 'approved' && event.version === post.sentVersion) await publish(post)
+```
+
+The full reference is in [Customer app](https://pushary.com/docs/agents/embed#customer-app).
 
 ### Erase an end user
 
@@ -474,7 +532,7 @@ const erasure = await pushary.endUsers.erase('user-123')
 // { erased: true, erasureId, externalId, erasedAt, cancelledDecisions, removed: { phones, macs, browsers, decisions, ... } }
 ```
 
-This removes their phones, Macs and browser subscriptions, deletes their decision and notification history, and refuses connect links you already sent them. Decisions still waiting are cancelled first, so a waiting agent gets a cancellation, never an approval. A second call returns the same shape with zero counts. Pushary keeps a record that the erasure happened (when, which key, the counts), with no question text or answers in it and only a one-way hash of the id.
+This removes their phones, Macs and browser subscriptions, deletes their decision and notification history, their messages, leads and creatives, and refuses connect links you already sent them. Decisions still waiting are cancelled first, so a waiting agent gets a cancellation, never an approval. A second call returns the same shape with zero counts. Pushary keeps a record that the erasure happened (when, which key, the counts), with no question text or answers in it and only a one-way hash of the id.
 
 ### Rules for your end users' actions
 
@@ -500,6 +558,8 @@ const check = await pushary.evaluateAuthorization({
 ```
 
 A rule that asks a person can also set `expiresInSeconds`, how long they have to answer, and `callAfterSeconds`, when to phone them (2.16.0 or later). When time runs out, the action is not approved.
+
+Set `requireDeviceUnlock: true` on the rule, or on one `decisions.create`, to ask for Face ID, a fingerprint or the passcode in the Pushary app before a yes counts (2.28.0 or later). The end user needs the Pushary phone app 1.0.99 or later. A no works from anywhere.
 
 It can also name a fallback person with `fallbackTeam` and `fallbackAfterSeconds` (2.18.0 or later): if the end user has not answered by then, those workspace members get the question too.
 
@@ -604,7 +664,8 @@ reconcilable, rather than an action that ran twice, which is not.
 The two calls underneath are public if you own your own execution path:
 `pushary.consumeAuthorization(binding)` and `pushary.recordExecution({ permitId,
 outcome, summary })`. A refusal carries a `refusal` you can branch on:
-`not_authorized`, `action_mismatch`, `expired` or `already_consumed`.
+`not_authorized`, `action_mismatch`, `expired`, `already_consumed` or `stopped`.
+`stopped` means the agent was stopped in Pushary: end the turn, do not ask again.
 
 Python is the same two-step surface: `protect = kernel.create_protect()`, then
 `protect(action, run, external_id=..., call_id=..., run_id=...)`. Building it once is

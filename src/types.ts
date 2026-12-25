@@ -563,6 +563,12 @@ export interface CreateDecision extends DecisionSubject {
   // expire unanswered. Leave unset to open the decision anyway (it stays available
   // on the hosted decision page).
   readonly requireReachable?: boolean
+  /**
+   * Ask for Face ID, a fingerprint or the passcode in the Pushary app before a yes counts. Confirm
+   * questions to an end user only. A no works from anywhere. Pushary trusts its own app's report
+   * that the check passed. Not with a phone call, a group or a team fallback.
+   */
+  readonly requireDeviceUnlock?: boolean
   readonly sandboxOutcome?: SandboxOutcome
   readonly escalate?: DecisionEscalate
   readonly fallback?: DecisionFallback
@@ -582,6 +588,10 @@ export interface DecisionReachability {
   readonly reachable?: boolean
   readonly reachableChannels?: number
   readonly deviceCount?: number
+  /** True when a yes needs Face ID, a fingerprint or the passcode in the Pushary app. Absent otherwise. */
+  readonly requireDeviceUnlock?: boolean
+  /** With requireDeviceUnlock: whether this end user has opened a Pushary phone app that can do the check, 1.0.99 or later. */
+  readonly deviceUnlockReady?: boolean
 }
 
 export interface DecisionResult extends DecisionReachability {
@@ -735,6 +745,28 @@ export interface EnrollmentConnectedEvent {
 
 export type ConnectionEvent = EnrollmentConnectedEvent | EnrollmentEvent
 
+/** A question to one of your end users ran out of time with no answer. Never an approval. */
+export interface DecisionExpiredEvent {
+  readonly event: 'decision.expired'
+  /** The same on every retry. Record it and ignore repeats. */
+  readonly eventId: string
+  readonly decisionId: string
+  readonly externalId: string
+  /** When the question's time ran out. ISO 8601. */
+  readonly occurredAt: string
+}
+
+export interface CreativeAnsweredEvent {
+  readonly event: 'creative.answered'
+  readonly eventId: string
+  readonly externalId: string
+  readonly creativeId: string
+  readonly version: number
+  readonly answer: EndUserCreativeAnswer
+  readonly note: string | null
+  readonly occurredAt: string
+}
+
 // Returned by enroll(): a single-use, short-lived link to show one of your
 // end-users so they can turn on phone approvals in one tap. Cache the resulting
 // enrollment (phone <-> externalId), NOT this link — it is single-use and expires.
@@ -804,6 +836,12 @@ export interface AskDecision extends DecisionSubject {
   readonly poweredBy?: boolean
   readonly callbackUrl?: string
   readonly requireReachable?: boolean
+  /**
+   * Ask for Face ID, a fingerprint or the passcode in the Pushary app before a yes counts. Confirm
+   * questions to an end user only. A no works from anywhere. Pushary trusts its own app's report
+   * that the check passed. Not with a phone call, a group or a team fallback.
+   */
+  readonly requireDeviceUnlock?: boolean
   readonly sandboxOutcome?: SandboxOutcome
   readonly presentation?: ActionPresentation
   readonly approvalUrl?: boolean
@@ -879,6 +917,10 @@ export interface EndUserErasureCounts {
   readonly toolActions: number
   readonly analyticsEvents: number
   readonly boundKeys: number
+  readonly messages?: number
+  readonly leads?: number
+  readonly creatives?: number
+  readonly clientFiles?: number
 }
 
 export interface EndUserCallStatus {
@@ -910,6 +952,112 @@ export interface EndUserMessageResult {
   readonly pushedDevices: number
   /** True when the message counted as one decision request on a Partner tier. */
   readonly metered: boolean
+}
+
+export interface EndUserRecordListOptions {
+  readonly cursor?: string
+}
+
+export interface EndUserLeadField {
+  readonly label: string
+  readonly value: string
+}
+
+export interface EndUserLeadInput {
+  readonly name: string
+  readonly company?: string | null
+  readonly status?: string | null
+  readonly summary?: string | null
+  readonly email?: string | null
+  readonly phone?: string | null
+  readonly url?: string | null
+  readonly fields?: readonly EndUserLeadField[]
+  readonly notify?: boolean
+}
+
+export interface EndUserLead {
+  readonly leadId: string
+  readonly externalId: string
+  readonly name: string
+  readonly company: string | null
+  readonly status: string | null
+  readonly summary: string | null
+  readonly email: string | null
+  readonly phone: string | null
+  readonly url: string | null
+  readonly fields: readonly EndUserLeadField[]
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface EndUserLeadResult {
+  readonly lead: EndUserLead
+  readonly created: boolean
+  readonly changed: boolean
+  readonly clientCanSee: boolean
+  readonly pushedDevices: number
+  readonly metered: boolean
+}
+
+export interface EndUserLeadList {
+  readonly leads: readonly EndUserLead[]
+  readonly nextCursor: string | null
+}
+
+export interface EndUserLeadRemoval {
+  readonly leadId: string
+  readonly externalId: string
+  readonly deleted: boolean
+}
+
+export interface EndUserCreativeInput {
+  readonly title: string
+  readonly body?: string | null
+  readonly images?: readonly DecisionMediaReference[]
+  readonly video?: DecisionMediaReference | null
+  readonly url?: string | null
+}
+
+export type EndUserCreativeAnswer = 'approved' | 'changes_requested'
+
+export type EndUserCreativeStatus = 'waiting' | EndUserCreativeAnswer
+
+export interface EndUserCreativeFile extends DecisionMediaReference {
+  readonly url: string
+}
+
+export interface EndUserCreative {
+  readonly creativeId: string
+  readonly externalId: string
+  readonly version: number
+  readonly title: string
+  readonly body: string | null
+  readonly images: readonly EndUserCreativeFile[]
+  readonly video: EndUserCreativeFile | null
+  readonly url: string | null
+  readonly status: EndUserCreativeStatus
+  readonly note: string | null
+  readonly createdAt: string
+  readonly answeredAt: string | null
+}
+
+export interface EndUserCreativeResult {
+  readonly creative: EndUserCreative
+  readonly created: boolean
+  readonly changed: boolean
+  readonly pushedDevices: number
+  readonly metered: boolean
+}
+
+export interface EndUserCreativeList {
+  readonly creatives: readonly EndUserCreative[]
+  readonly nextCursor: string | null
+}
+
+export interface EndUserCreativeWithdrawal {
+  readonly creativeId: string
+  readonly externalId: string
+  readonly withdrawn: boolean
 }
 
 export interface EndUserErasureResult {
