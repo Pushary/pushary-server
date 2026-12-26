@@ -55,6 +55,10 @@ describe('a webhook for an answer from your own app', () => {
     expect(callback({ answeredVia: 'windows_app' })?.answeredVia).toBe('windows_app')
   })
 
+  it('keeps linux_app', () => {
+    expect(callback({ answeredVia: 'linux_app' })?.answeredVia).toBe('linux_app')
+  })
+
   it('drops a partner_user without its id', () => {
     for (const answeredBy of [{ kind: 'partner_user' }, { kind: 'partner_user', partnerUserId: '' }, { kind: 'partner_user', partnerUserId: 7 }]) {
       expect(callback({ answeredBy })?.answeredBy).toBeUndefined()

@@ -495,6 +495,7 @@ export type DecisionAnswerSource =
   | 'telegram'
   | 'teams'
   | 'windows_app'
+  | 'linux_app'
   | 'partner_app'
 
 export interface DecisionMediaReference {
