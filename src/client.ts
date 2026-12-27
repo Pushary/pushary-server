@@ -79,7 +79,10 @@ export interface PusharyServer {
   readonly reachability: (externalId: string) => Promise<DecisionReach>
 }
 
-const validateApiKey = (apiKey: string): void => {
+const PRINTABLE_WITHOUT_SPACES = /^[\x21-\x7e]+$/
+
+const usableApiKey = (configuredKey: string): string => {
+  const apiKey = configuredKey?.trim()
   if (!apiKey) {
     throw new Error('API key is required. Get your API key from https://pushary.com/dashboard/agent/settings')
   }
@@ -87,17 +90,23 @@ const validateApiKey = (apiKey: string): void => {
   if (!apiKey.includes('.')) {
     throw new Error('Invalid API key format. Use the full API key (pk_xxx.xxx)')
   }
+
+  if (!PRINTABLE_WITHOUT_SPACES.test(apiKey)) {
+    throw new Error('The API key has a space, a line break or another character that no key has. Copy it again from https://pushary.com/dashboard/agent/settings')
+  }
+
+  return apiKey
 }
 
 const createContext = (config: PusharyConfig): RequestContext => {
-  validateApiKey(config.apiKey)
+  const apiKey = usableApiKey(config.apiKey)
   
   return Object.freeze({
     baseUrl: config.baseUrl ?? DEFAULT_BASE_URL,
     timeoutMs: config.requestTimeoutMs ?? 65_000,
     headers: Object.freeze({
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${config.apiKey}`,
+      'Authorization': `Bearer ${apiKey}`,
     }),
   })
 }
