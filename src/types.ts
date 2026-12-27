@@ -609,7 +609,13 @@ export interface DecisionResult extends DecisionReachability {
   readonly expiresInSeconds?: number
   readonly idempotent?: boolean
   readonly hint?: string
-  /** Present on `stopped`: end the turn. */
+  /** When the question was answered. On a create that waited and on an idempotent replay. */
+  readonly answeredAt?: string | null
+  /** Where the answer came from. On a create that waited and on an idempotent replay. */
+  readonly answeredVia?: DecisionAnswerSource | null
+  /** The person's own words with the answer. They never turn a no into a yes. */
+  readonly note?: string | null
+  /** Present on `stopped`, and on `cancelled` when the agent was stopped before the answer counted: end the turn. */
   readonly handoffAction?: 'stop'
   /** Present when an unanswered decision will ring the end user. */
   readonly phoneCall?: PlannedPhoneCall
