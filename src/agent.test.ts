@@ -66,6 +66,16 @@ describe('enroll', () => {
     expect(calls[0].body).toEqual({ externalId: 'user_1' })
     expect(result.universalLink).toBe('https://pushary.com/e/tok')
   })
+
+  it('sends a label as written, and reports a refused one with its code', async () => {
+    const calls = installFetch([
+      () => ({ json: { externalId: 'user_1', token: 'tok' } }),
+      () => ({ status: 400, json: { error: 'invalid_label', code: 'invalid_label', message: 'label must be one line of text with 1 to 60 characters' } }),
+    ])
+    await px().enroll('user_1', { label: 'Café Milano' })
+    expect(calls[0].body).toEqual({ externalId: 'user_1', label: 'Café Milano' })
+    await expect(px().enroll('user_1', { label: '' })).rejects.toMatchObject({ status: 400, code: 'invalid_label' })
+  })
 })
 
 describe('decisions.ask', () => {

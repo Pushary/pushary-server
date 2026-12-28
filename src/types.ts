@@ -497,6 +497,7 @@ export type DecisionAnswerSource =
   | 'windows_app'
   | 'linux_app'
   | 'partner_app'
+  | 'recommended_answer'
 
 export interface DecisionMediaReference {
   readonly id: string
@@ -799,6 +800,10 @@ export interface EnrollOptions {
   // link cannot quietly receive this end-user's decisions.
   readonly confirmDevice?: boolean
   readonly phone?: string
+  // Shown beside your company name in the phone app, for a person who is connected
+  // to you more than once, such as "Café Milano". One line, up to 60 characters;
+  // the API refuses anything else with a 400 and the code `invalid_label`.
+  readonly label?: string
 }
 
 export type EndUserDeviceStatus = 'awaiting_confirmation' | 'connected'

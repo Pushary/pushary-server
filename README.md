@@ -308,6 +308,16 @@ if (waiting) await pushary.confirmEndUserDevice('user-123', waiting.id)
 
 Until you confirm it, the device receives no decision and is not counted as reachable.
 
+### Name a connection
+
+When one person can be connected to you more than once, such as an agency's client with two businesses, give each link a `label` (2.30.0 or later):
+
+```typescript
+const { universalLink } = await pushary.enroll('user-123', { label: 'Café Milano' })
+```
+
+The phone app shows it beside your company name. It is one line of up to 60 characters. Anything else throws a `PusharyApiError` with `status` 400 and `code` `invalid_label`. Leave it out and nothing changes. Older app versions do not show it.
+
 ### Images and video
 
 On the Partner plan a decision can carry up to two images and one video. `decisions.uploadMedia(file, label)` reserves an upload with the file's `type` and `size`, PUTs the bytes to the signed storage URL and returns `{ id, label }`. Pass the results as `images` and `video` (2.21.0 or later). To upload the bytes from somewhere else, `decisions.reserveMediaUpload({ contentType, bytes })` returns `{ id, url, headers, kind }` without uploading (2.22.0 or later): PUT the exact bytes to `url` with `headers`, leaving out `content-length` if your client sets it.
