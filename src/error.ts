@@ -1,3 +1,8 @@
+const SHARED_ERROR_BRAND = Symbol.for('@pushary/server/PusharyApiError')
+
+const isBranded = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null && SHARED_ERROR_BRAND in value
+
 /**
  * Thrown for any non-2xx response from the API.
  *
@@ -9,6 +14,10 @@
  * and "retry in a minute", and message text is not a stable API to decide that on.
  */
 export class PusharyApiError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return this === PusharyApiError ? isBranded(value) : Function.prototype[Symbol.hasInstance].call(this, value)
+  }
+
   /** HTTP status of the response that failed. */
   readonly status: number
   /** HTTP status text, when the runtime provides one. */
@@ -59,6 +68,8 @@ export class PusharyApiError extends Error {
     return this.status >= 500
   }
 }
+
+Object.defineProperty(PusharyApiError.prototype, SHARED_ERROR_BRAND, { value: true })
 
 export const errorWithDecisionId = (error: unknown, decisionId: string): unknown => {
   if (!(error instanceof PusharyApiError)) return error

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { PusharyApiError } from './error'
 
 describe('PusharyApiError', () => {
@@ -11,6 +11,22 @@ describe('PusharyApiError', () => {
     expect(err.message).toBe('Invalid or missing API key')
     expect(err.name).toBe('PusharyApiError')
     expect(err.stack).toBeTruthy()
+  })
+
+  it('recognises an error thrown by a second copy of this package, and nothing else', async () => {
+    vi.resetModules()
+    const secondCopy = await import('./error')
+    expect(secondCopy.PusharyApiError).not.toBe(PusharyApiError)
+    const thrownElsewhere: unknown = new secondCopy.PusharyApiError('bad key', { status: 401 })
+    expect(thrownElsewhere instanceof PusharyApiError).toBe(true)
+    const own = new PusharyApiError('bad key', { status: 401 })
+    expect(Object.assign(Object.create(Object.getPrototypeOf(own)), own) instanceof PusharyApiError).toBe(true)
+
+    class NarrowerError extends PusharyApiError {}
+    expect(thrownElsewhere instanceof NarrowerError).toBe(false)
+    for (const other of [new Error('bad key'), { name: 'PusharyApiError', status: 401 }, null, undefined, 'bad key']) {
+      expect(other instanceof PusharyApiError).toBe(false)
+    }
   })
 
   it('carries the status a caller previously had to string-match for', () => {
