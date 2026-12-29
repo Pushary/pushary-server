@@ -81,6 +81,7 @@ export interface CreateCampaign {
   readonly actionUrl?: string
   readonly scheduledAt?: string
   readonly segmentId?: string
+  /** @deprecated The API refuses tags on a campaign. Use segmentId. */
   readonly tags?: readonly string[]
 }
 
@@ -800,8 +801,10 @@ export interface EnrollOptions {
   // link cannot quietly receive this end-user's decisions.
   readonly confirmDevice?: boolean
   readonly phone?: string
-  // Shown beside your company name in the phone app, for a person who is connected
-  // to you more than once, such as "Café Milano". One line, up to 60 characters;
+  // Shown beside your company name in the phone app, for a person who approves for
+  // more than one business, such as "Café Milano". Give each business its own end
+  // user id: a second link for the same id on the same phone only renames the
+  // connection. One line, up to 60 characters;
   // the API refuses anything else with a 400 and the code `invalid_label`.
   readonly label?: string
 }

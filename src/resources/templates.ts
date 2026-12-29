@@ -24,12 +24,12 @@ export const createTemplatesResource = (request: RequestFn): TemplatesResource =
       request<Template>('POST', '/templates', data),
     
     get: (id: string) =>
-      request<Template>('GET', `/templates/${id}`),
+      request<Template>('GET', `/templates/${encodeURIComponent(id)}`),
     
     update: (id: string, data: UpdateTemplate) =>
-      request<Template>('PATCH', `/templates/${id}`, data),
+      request<Template>('PATCH', `/templates/${encodeURIComponent(id)}`, data),
     
     delete: (id: string) =>
-      request<void>('DELETE', `/templates/${id}`),
+      request<void>('DELETE', `/templates/${encodeURIComponent(id)}`),
   })
 

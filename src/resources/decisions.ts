@@ -190,13 +190,13 @@ export const createDecisionsResource = (request: RequestFn): DecisionsResource =
   return Object.freeze({
     create: (data: CreateDecision, options?: DecisionRequestOptions) => request<DecisionResult>('POST', '/decisions', data, options),
     get: (id: string, opts?: DecisionRequestOptions & { readonly wait?: number }) =>
-      request<Decision>('GET', `/decisions/${id}`, opts?.wait ? { wait: opts.wait } : undefined, opts),
+      request<Decision>('GET', `/decisions/${encodeURIComponent(id)}`, opts?.wait ? { wait: opts.wait } : undefined, opts),
     list: (opts?: DecisionListOptions) =>
       request<DecisionList>('GET', '/decisions', opts ? { ...opts } : undefined),
     ask,
     answer: (id: string, answer: string, options?: DecisionAnswerOptions) =>
-      request<DecisionAnswerResult>('POST', `/decisions/${id}`, answerBodyOf(answer, options)),
-    cancel: (id: string, options?: DecisionRequestOptions) => request<CancelDecisionResult>('DELETE', `/decisions/${id}`, undefined, options),
+      request<DecisionAnswerResult>('POST', `/decisions/${encodeURIComponent(id)}`, answerBodyOf(answer, options)),
+    cancel: (id: string, options?: DecisionRequestOptions) => request<CancelDecisionResult>('DELETE', `/decisions/${encodeURIComponent(id)}`, undefined, options),
     getWebhookSecret: () => request<WebhookSecret>('GET', '/webhook-secret'),
     rotateWebhookSecret: () => request<WebhookSecret>('POST', '/webhook-secret'),
     uploadMedia: (file: Blob, label: string, options?: DecisionRequestOptions) =>

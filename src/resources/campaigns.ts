@@ -29,24 +29,24 @@ export const createCampaignsResource = (request: RequestFn): CampaignsResource =
       request<Campaign>('POST', '/campaigns', data),
     
     get: (id: string) =>
-      request<Campaign>('GET', `/campaigns/${id}`),
+      request<Campaign>('GET', `/campaigns/${encodeURIComponent(id)}`),
     
     update: (id: string, data: UpdateCampaign) =>
-      request<Campaign>('PATCH', `/campaigns/${id}`, data),
+      request<Campaign>('PATCH', `/campaigns/${encodeURIComponent(id)}`, data),
     
     delete: (id: string) =>
-      request<void>('DELETE', `/campaigns/${id}`),
+      request<void>('DELETE', `/campaigns/${encodeURIComponent(id)}`),
     
     send: (id: string) =>
-      request<Campaign>('POST', `/campaigns/${id}/send`),
+      request<Campaign>('POST', `/campaigns/${encodeURIComponent(id)}/send`),
     
     pause: (id: string) =>
-      request<Campaign>('POST', `/campaigns/${id}/pause`),
+      request<Campaign>('POST', `/campaigns/${encodeURIComponent(id)}/pause`),
     
     resume: (id: string) =>
-      request<Campaign>('POST', `/campaigns/${id}/resume`),
+      request<Campaign>('POST', `/campaigns/${encodeURIComponent(id)}/resume`),
     
     stats: (id: string) =>
-      request<CampaignStats>('GET', `/campaigns/${id}/stats`),
+      request<CampaignStats>('GET', `/campaigns/${encodeURIComponent(id)}/stats`),
   })
 

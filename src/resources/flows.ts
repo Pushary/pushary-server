@@ -26,17 +26,17 @@ export const createFlowsResource = (request: RequestFn): FlowsResource =>
       request<Flow>('POST', '/flows', data),
     
     get: (id: string) =>
-      request<Flow>('GET', `/flows/${id}`),
+      request<Flow>('GET', `/flows/${encodeURIComponent(id)}`),
     
     update: (id: string, data: UpdateFlow) =>
-      request<Flow>('PATCH', `/flows/${id}`, data),
+      request<Flow>('PATCH', `/flows/${encodeURIComponent(id)}`, data),
     
     delete: (id: string) =>
-      request<void>('DELETE', `/flows/${id}`),
+      request<void>('DELETE', `/flows/${encodeURIComponent(id)}`),
     
     activate: (id: string) =>
-      request<Flow>('POST', `/flows/${id}/activate`),
+      request<Flow>('POST', `/flows/${encodeURIComponent(id)}/activate`),
     
     pause: (id: string) =>
-      request<Flow>('POST', `/flows/${id}/pause`),
+      request<Flow>('POST', `/flows/${encodeURIComponent(id)}/pause`),
   })

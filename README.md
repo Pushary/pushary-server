@@ -310,13 +310,16 @@ Until you confirm it, the device receives no decision and is not counted as reac
 
 ### Name a connection
 
-When one person can be connected to you more than once, such as an agency's client with two businesses, give each link a `label` (2.30.0 or later):
+When one person approves for more than one business, give each business its own end user ID and its own `label` (2.30.0 or later). Use that ID for the business's links, decisions, leads and creatives:
 
 ```typescript
-const { universalLink } = await pushary.enroll('user-123', { label: 'Café Milano' })
+const cafe = await pushary.enroll('user-123:cafe-milano', { label: 'Café Milano' })
+const bar = await pushary.enroll('user-123:bar-roma', { label: 'Bar Roma' })
 ```
 
-The phone app shows it beside your company name. It is one line of up to 60 characters. Anything else throws a `PusharyApiError` with `status` 400 and `code` `invalid_label`. Leave it out and nothing changes. Older app versions do not show it.
+Both stay connected side by side in the phone app. A browser holds one connection to your product, so opening the second link in the same browser moves it to that business.
+
+The phone app shows the label beside your company name. A second link for the same ID on the same phone only renames that connection. The label is one line of up to 60 characters. Anything else throws a `PusharyApiError` with `status` 400 and `code` `invalid_label`. Leave it out and nothing changes. Older app versions do not show it.
 
 ### Images and video
 
@@ -535,7 +538,7 @@ The full reference is in [Customer app](https://pushary.com/docs/agents/embed#cu
 
 ### Erase an end user
 
-When one of your customers asks you to delete their data, erase them from your server with your full-access key. Requires the Partner plan.
+When one of your customers asks you to delete their data, erase them from your server with your full-access key. If you gave them one ID per business, erase each ID. Requires the Partner plan.
 
 ```typescript
 const erasure = await pushary.endUsers.erase('user-123')
