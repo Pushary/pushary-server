@@ -127,6 +127,8 @@ export type {
   AskDecision,
   AskResult,
   IssueBoundKey,
+  CreateWidgetSession,
+  WidgetSession,
   BoundKeyResult,
   BoundKeySummary,
   RevokeKeyResult,
@@ -152,6 +154,7 @@ export type { AskImagesResource } from './resources/ask-images'
 export type { AskAttachmentsResource } from './resources/ask-attachments'
 export { MEDIA_UPLOAD_FAILED, MEDIA_UPLOAD_TICKET_INVALID } from './media-upload'
 export type { KeysResource } from './resources/keys'
+export type { WidgetsResource } from './resources/widgets'
 export type { EndUsersResource, EndUserLeadsResource, EndUserCreativesResource } from './resources/end-users'
 export type { AuthorizationRulesResource } from './resources/authorization-rules'
 export type { RemindersResource, ScheduleReminder, Reminder, ReminderResult } from './resources/reminders'

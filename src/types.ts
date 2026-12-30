@@ -480,7 +480,7 @@ export interface PhoneCallNotPlanned {
   readonly reason: PhoneCallNotPlannedReason
 }
 
-/** Where an answer came from. `voice_call` is an answer given on a phone call. `partner_app` is an answer your server sent with `decisions.answer()` (2.23.0 or later). */
+/** Where an answer came from. `voice_call` is an answer given on a phone call. `partner_app` is an answer your server sent with `decisions.answer()` (2.23.0 or later). `partner_widget` is an answer your customer gave in the approvals widget on your page (2.31.0 or later). */
 export type DecisionAnswerSource =
   | 'dashboard'
   | 'mobile_app'
@@ -498,6 +498,7 @@ export type DecisionAnswerSource =
   | 'windows_app'
   | 'linux_app'
   | 'partner_app'
+  | 'partner_widget'
   | 'recommended_answer'
 
 export interface DecisionMediaReference {
@@ -893,6 +894,17 @@ export interface IssueBoundKey {
   readonly externalId: string
   readonly name?: string
   readonly expiresInSeconds?: number
+}
+
+export interface CreateWidgetSession {
+  readonly externalId: string
+}
+
+export interface WidgetSession {
+  readonly token: string
+  readonly siteId: string
+  readonly externalId: string
+  readonly expiresAt: string
 }
 
 export interface BoundKeyResult {
