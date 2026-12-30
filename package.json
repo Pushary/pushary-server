@@ -1,6 +1,6 @@
 {
   "name": "@pushary/server",
-  "version": "2.30.1",
+  "version": "2.30.2",
   "description": "Human-in-the-loop (HITL) for AI agents: ask a person for approvals or answers by push notification, with a phone call when they miss the push, and send push notifications. Server SDK for the Pushary API.",
   "author": "Pushary <business@pushary.com>",
   "homepage": "https://pushary.com/docs/agents/build/quickstart",
@@ -14,14 +14,24 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./adapters": {
-      "types": "./dist/adapters.d.ts",
-      "import": "./dist/adapters.js",
-      "require": "./dist/adapters.cjs"
+      "import": {
+        "types": "./dist/adapters.d.ts",
+        "default": "./dist/adapters.js"
+      },
+      "require": {
+        "types": "./dist/adapters.d.cts",
+        "default": "./dist/adapters.cjs"
+      }
     }
   },
   "files": [
