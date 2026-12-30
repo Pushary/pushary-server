@@ -680,6 +680,8 @@ export interface ListedDecision {
   readonly decisionOrigin: string | null
   /** Who the decision is for. Absent from servers before 2.25.0. */
   readonly audience?: DecisionAudience
+  /** Signed links to the attached images and video, as on `get`. Bearer links: keep them out of logs. 2.33.0 or later. */
+  readonly media?: DecisionMedia
 }
 
 export interface DecisionListOptions {
