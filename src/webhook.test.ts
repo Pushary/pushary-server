@@ -1,7 +1,7 @@
 import { createHmac } from 'crypto'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPusharyServer } from './client'
-import { parseConnectionEvent, parseCreativeAnsweredEvent, parseDecisionCallback, parseDecisionExpiredEvent, verifyTimestampedWebhookSignature, verifyWebhookSignature } from './webhook'
+import { parseConnectionEvent, parseCreativeAnsweredEvent, parseDecisionCallback, parseDecisionExpiredEvent, parseDecisionLifecycleEvent, verifyTimestampedWebhookSignature, verifyWebhookSignature } from './webhook'
 
 const SECRET = 'whsec_test'
 const BODY = JSON.stringify({ correlationId: 'decision-1', answer: 'yes', value: 'yes', answeredAt: '2026-12-03T10:00:00Z' })
@@ -129,4 +129,24 @@ it('reads an expired question, and no other reader takes it for an answer', () =
   for (const field of ['event', 'eventId', 'decisionId', 'externalId', 'occurredAt']) {
     expect(parseDecisionExpiredEvent(JSON.stringify({ ...EXPIRED, [field]: undefined }))).toBeNull()
   }
+})
+
+const REQUESTED = { event: 'decision.requested', eventId: 'evt_requested_d-1', decisionId: 'd-1', externalId: 'user-1', occurredAt: '2026-12-30T12:00:00.000Z', expiresAt: '2026-12-30T13:00:00.000Z' }
+const CLOSED = { event: 'decision.closed', eventId: 'evt_closed_d-1', decisionId: 'd-1', externalId: 'user-1', occurredAt: '2026-12-30T12:05:00.000Z', outcome: 'answered' }
+
+it('reads a question that opened or closed, and no other reader takes either for an answer', () => {
+  for (const event of [REQUESTED, { ...REQUESTED, expiresAt: null }, CLOSED, { ...CLOSED, outcome: 'cancelled' }, { ...CLOSED, outcome: 'expired' }]) {
+    const body = JSON.stringify(event)
+    expect(parseDecisionLifecycleEvent(JSON.stringify({ ...event, addedLater: true }))).toEqual(event)
+    expect(parseDecisionCallback(body)).toBeNull()
+    expect(parseDecisionExpiredEvent(body)).toBeNull()
+    expect(parseConnectionEvent(body)).toBeNull()
+  }
+})
+
+it('refuses a lifecycle event that is broken or not one', () => {
+  for (const field of Object.keys(REQUESTED)) expect(parseDecisionLifecycleEvent(JSON.stringify({ ...REQUESTED, [field]: undefined }))).toBeNull()
+  for (const field of Object.keys(CLOSED)) expect(parseDecisionLifecycleEvent(JSON.stringify({ ...CLOSED, [field]: undefined }))).toBeNull()
+  for (const outcome of ['yes', 'approved', 'resolved', '', null]) expect(parseDecisionLifecycleEvent(JSON.stringify({ ...CLOSED, outcome }))).toBeNull()
+  for (const body of ['', 'null', '[]', '{', JSON.stringify(EXPIRED)]) expect(parseDecisionLifecycleEvent(body)).toBeNull()
 })

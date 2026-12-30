@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'crypto'
 import type {
-  ConnectionEvent, CreativeAnsweredEvent, DecisionAnsweredBy, DecisionAnswerSource, DecisionCallback, DecisionExpiredEvent, DecisionType,
+  ConnectionEvent, CreativeAnsweredEvent, DecisionAnsweredBy, DecisionAnswerSource, DecisionCallback, DecisionClosedOutcome, DecisionExpiredEvent, DecisionLifecycleEvent, DecisionType,
   EndUserCreativeAnswer, EnrollmentEvent,
 } from './types'
 
@@ -257,4 +257,31 @@ export const parseDecisionExpiredEvent = (rawBody: string): DecisionExpiredEvent
   const occurredAt = textField(body, 'occurredAt')
   if (!eventId || !decisionId || !externalId || !occurredAt) return null
   return { event: DECISION_EXPIRED, eventId, decisionId, externalId, occurredAt }
+}
+
+const DECISION_REQUESTED = 'decision.requested'
+
+const DECISION_CLOSED = 'decision.closed'
+
+const CLOSED_OUTCOMES: readonly DecisionClosedOutcome[] = ['answered', 'cancelled', 'expired']
+
+const closedOutcomeOf = (outcome: string | null): DecisionClosedOutcome | undefined =>
+  CLOSED_OUTCOMES.find(known => known === outcome)
+
+export const parseDecisionLifecycleEvent = (rawBody: string): DecisionLifecycleEvent | null => {
+  const body = jsonObjectOf(rawBody)
+  if (!body) return null
+  const event = textField(body, 'event')
+  const eventId = textField(body, 'eventId')
+  const decisionId = textField(body, 'decisionId')
+  const externalId = textField(body, 'externalId')
+  const occurredAt = textField(body, 'occurredAt')
+  if (!eventId || !decisionId || !externalId || !occurredAt) return null
+  if (event === DECISION_REQUESTED) {
+    const expiresAt = textField(body, 'expiresAt')
+    const staysOpen = Reflect.get(body, 'expiresAt') === null
+    return expiresAt === null && !staysOpen ? null : { event, eventId, decisionId, externalId, occurredAt, expiresAt }
+  }
+  const outcome = closedOutcomeOf(textField(body, 'outcome'))
+  return event === DECISION_CLOSED && outcome ? { event, eventId, decisionId, externalId, occurredAt, outcome } : null
 }

@@ -474,6 +474,17 @@ const event = parseDecisionExpiredEvent(rawBody)
 if (event) await markUnanswered(event.eventId, event.decisionId)
 ```
 
+To show approvals in your own app, turn on **Also send events when a question opens and closes** under the URL, then use `parseDecisionLifecycleEvent(rawBody)` (2.32.0 or later). It returns `decision.requested` when a question starts waiting and `decision.closed` when it is answered, cancelled or expires. Neither holds the question or the answer, and `outcome: 'answered'` can be a yes or a no. Read the decision before you act.
+
+```typescript
+const event = parseDecisionLifecycleEvent(rawBody)
+if (event) {
+  const decision = await pushary.decisions.get(event.decisionId)
+  if (decision.status === 'pending') await notifyUser(event.externalId, event.decisionId)
+  else await removeNotification(event.externalId, event.decisionId)
+}
+```
+
 ### Send an end user a message
 
 Send one of your end users a plain message, with no question attached, on their phone or Mac. Requires the Partner plan and a live full-access key. Bound keys cannot send messages.

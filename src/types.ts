@@ -766,6 +766,35 @@ export interface DecisionExpiredEvent {
   readonly occurredAt: string
 }
 
+/** A question to one of your end users started waiting. Read it with `decisions.get(decisionId)`. */
+export interface DecisionRequestedEvent {
+  readonly event: 'decision.requested'
+  /** The same on every retry. Record it and ignore repeats. */
+  readonly eventId: string
+  readonly decisionId: string
+  readonly externalId: string
+  /** When the question was created. ISO 8601. */
+  readonly occurredAt: string
+  /** When the question runs out of time. Null when it stays open until it is answered or cancelled. */
+  readonly expiresAt: string | null
+}
+
+export type DecisionClosedOutcome = 'answered' | 'cancelled' | 'expired'
+
+/** A question to one of your end users stopped waiting. Never an approval: `answered` can be a yes or a no. */
+export interface DecisionClosedEvent {
+  readonly event: 'decision.closed'
+  /** The same on every retry. Record it and ignore repeats. */
+  readonly eventId: string
+  readonly decisionId: string
+  readonly externalId: string
+  /** When the question closed. ISO 8601. */
+  readonly occurredAt: string
+  readonly outcome: DecisionClosedOutcome
+}
+
+export type DecisionLifecycleEvent = DecisionRequestedEvent | DecisionClosedEvent
+
 export interface CreativeAnsweredEvent {
   readonly event: 'creative.answered'
   readonly eventId: string
